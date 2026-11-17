@@ -6,6 +6,8 @@ PassageAI is a student project for planning and organizing international study a
 
 The shared toolchain and dependency-update policy are documented in [DEPENDENCIES.md](DEPENDENCIES.md). Use the committed lockfiles and Maven wrapper so every contributor builds from the same dependency versions.
 
+New to the stack? Start with [explain.md](explain.md), which describes each service, its dependencies, and how requests move through the project.
+
 ## Quick start
 
 1. Install the pinned Java, Node.js, Python and Docker Compose versions listed in [DEPENDENCIES.md](DEPENDENCIES.md).

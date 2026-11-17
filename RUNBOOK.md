@@ -4,14 +4,13 @@ Use the pinned tools and dependencies in [DEPENDENCIES.md](DEPENDENCIES.md). Com
 
 ## First-time setup
 
-1. Copy `.env.example` to `.env`. These are disposable local credentials only.
-2. Copy `frontend/.env.example` to `frontend/.env` and `backend/.env.example` to `backend/.env`.
+1. Copy `.env.example` to `.env`. These are disposable local credentials only; Docker Compose reads this file automatically.
+2. Copy `frontend/.env.example` to `frontend/.env`. Vite reads frontend `.env` files automatically. The Spring and FastAPI apps do not load `.env` files; their examples document environment variables and must be exported in the shell when overriding defaults.
 3. Create and activate the Python 3.12 virtual environment, then install the locked dependencies:
 
    ```sh
    python3.12 -m venv ai-service/.venv
    . ai-service/.venv/bin/activate
-   python -m pip install --upgrade pip
    python -m pip install -r ai-service/requirements.lock
    ```
 
@@ -40,11 +39,19 @@ cd frontend && npm run dev
 ```
 
 ```sh
-cd backend && ../mvnw spring-boot:run
+cd backend
+set -a
+. ./.env.example
+set +a
+../mvnw spring-boot:run
 ```
 
 ```sh
-cd ai-service && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+cd ai-service
+set -a
+. ./.env.example
+set +a
+.venv/bin/uvicorn app.main:app --reload --host "$HOST" --port "$PORT"
 ```
 
 The frontend's `/api` proxy forwards to Spring Boot; application endpoints are namespaced under `/api/v1`. Health checks:
@@ -54,6 +61,7 @@ The frontend's `/api` proxy forwards to Spring Boot; application endpoints are n
 - AI: `http://localhost:8000/health`
 - PostgreSQL: `docker compose exec postgres pg_isready -U passageai -d passageai`
 - MinIO: `http://localhost:9001`
+- MinIO API readiness: `curl -fsS http://localhost:9000/minio/health/live`
 
 ## Checks
 

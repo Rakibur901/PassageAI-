@@ -26,6 +26,18 @@ Sources: [CSE470 SRS](CSE470_SRS_Team2_PassageAI.docx.md) (feature IDs and scope
 
 **Exit:** documented commands start frontend, backend, AI service, PostgreSQL and storage; health pages respond; CI/build/tests pass from a fresh clone. No real cloud credentials are committed.
 
+### Stage 1 completion record — 2026-11-17
+
+**Status: Complete.** Scope was limited to the runnable three-app foundation; no candidate features are claimed.
+
+- Added the React/Vite frontend shell and test, Spring MVC API and health endpoint, FastAPI health endpoint, versioned dependency manifests/lockfiles, Maven wrapper, local PostgreSQL/pgvector + MinIO Compose setup, environment examples, CI, runbook, dependency policy, and beginner-oriented [explain.md](explain.md).
+- Pinned the shared runtime to Java 25, Node 22.23.1/npm 10.9.8, and Python 3.12.10. Java 25 satisfies the plan's Java 21+ requirement and was selected because it is available in the development environment; Maven, Spring Boot, service images and app dependencies are pinned in their wrapper, manifests and Compose configuration.
+- Verified: from `frontend/`, `npm ci --prefer-offline`, `npm run lint`, `npm run typecheck`, `npm test` (1 passed), `npm run build`, and `npm audit` (0 vulnerabilities); from `backend/`, `../mvnw --batch-mode verify` (4 tests passed); from `ai-service/`, hash-locked dependency installation, `python -m pip check`, `python -m pytest` (1 passed), and `python -m ruff check app tests`; `docker compose config --quiet`.
+- Verified the fresh PostgreSQL initialization script enables pgvector 0.8.0. Compose PostgreSQL and MinIO reported healthy, PostgreSQL accepted connections, and MinIO API/console health checks returned HTTP 200.
+- Ran all three apps and confirmed the frontend and both health endpoints returned HTTP 200, including the Vite `/api/v1/health` proxy to Spring. The temporary app processes and containers were stopped after verification; Compose volumes were retained.
+- Added the GitHub Actions frontend, backend and AI-service checks matching the successful local commands. No hosted Actions run was triggered in this workspace.
+- Remaining external coordination: teammates still need to agree on ownership and academic-integrity practices and obtain the missing Project Outline sections before making any course-compliance claim. These are not feature work; no rubric compliance or candidate feature is claimed here.
+
 ## Stage 2 — Database contract, migrations and trusted seed data
 
 **Goal:** Create a stable relational core, not a giant empty set of entities. **Features:** foundations for all F1–F24.
