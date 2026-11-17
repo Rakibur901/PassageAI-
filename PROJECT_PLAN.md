@@ -49,6 +49,48 @@ Sources: [CSE470 SRS](CSE470_SRS_Team2_PassageAI.docx.md) (feature IDs and scope
 
 **Exit:** empty local database migrates and seeds deterministically; FK/uniqueness/index tests and startup validation pass; diagrams and data dictionary match migrations. Nothing unverified is advertised as approved.
 
+### Stage 2 completion record — 2026-11-18
+
+**Status: Complete (foundation only).** No candidate F1–F24 feature is claimed,
+and no new public reference/profile routes or catalogs were created.
+
+- Implemented `backend/src/main/resources/db/migration/V1__identity.sql` (countries,
+  users, optional applicant profile), `V2__provenance.sql` (sources, immutable
+  snapshots, append-only admin review history and status-transition checks),
+  and `V3__pending_demo_fixture.sql` (BD/CA lookup countries and one fictional,
+  inactive `.invalid` source with a PENDING snapshot). No user, approved
+  source, official value, or nationality-specific rule is seeded. Added the
+  corresponding JPA models and narrow repositories; Hibernate remains on
+  `ddl-auto=validate`.
+- Added [ER/class/startup flow diagrams and implemented data dictionary](docs/architecture/stage2-database.md),
+  [public API/pagination and strict Pydantic internal evidence contracts](docs/api/stage2-contract.md),
+  and [migration/backup/restore runbook](docs/setup/database.md). The full
+  *planned* schema remains in `PROJECT_CONTEXT.md`; later-stage tables are
+  not migrated early. The source fixture is intentionally not an official
+  link, and no Stage 2 preview is exposed publicly.
+- Verified from `backend/`: `../mvnw --batch-mode verify` **BUILD SUCCESS,
+  9 tests passed**, including an isolated pgvector PostgreSQL Testcontainer
+  starting from empty, Flyway rerun (0 new migrations), Hibernate startup
+  validation, FK/unique/index checks, immutable fetched evidence, reviewed
+  status transitions, and rollback of unauthorized/missing reviews. Docker
+  29 rejects Testcontainers 1.21's default API 1.32; the test-only Maven
+  Surefire `api.version=1.40` setting resolves that compatibility issue.
+- Verified from `ai-service/`: `.venv/bin/python -m pytest` **3 passed** and
+  `.venv/bin/python -m ruff check app tests` **passed**. From `frontend/`:
+  `npm run lint`, `npm run typecheck`, `npm test` **1 passed**, and
+  `npm run build` **passed**. `docker compose config --quiet` passed.
+- Walkthrough: start with a fresh disposable PostgreSQL database and run
+  Spring (or the Testcontainers integration test); query
+  `flyway_schema_history`, `countries` and `source_snapshots` as shown in the
+  database runbook. The only snapshot is PENDING; attempting to approve it
+  without an ADMIN reviewer and a matching review record fails. No fresh
+  real-world official source was reviewed or approved in this stage.
+- Remaining decisions: confirm real destination countries, source URLs and
+  permission before Stage 4; Stage 4 needs an authorized manual verification
+  process before publishing any actual catalogs. Stage 3 is next: auth,
+  refresh sessions, owner-scoped profile API and UI. A production backup
+  restore drill and hosted CI run were **not** performed here.
+
 ## Stage 3 — Identity, authorization, profiles and readiness base
 
 **Goal:** A user can safely register and maintain their own profile. **Features:** F1; F2 can be started here but is only complete when stage 7's requirement checks ship.

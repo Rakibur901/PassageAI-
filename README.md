@@ -26,6 +26,10 @@ The browser app listens on `http://localhost:5173`, the Spring API on `http://lo
 
 The implementation stage and verified commands are recorded in [PROJECT_PLAN.md](PROJECT_PLAN.md). This project is not a source of official legal or medical advice. Reference information must be cited, reviewed and freshness-labeled before it is treated as trusted.
 
+Stage 2 references: [implemented database design and diagrams](docs/architecture/stage2-database.md),
+[API/internal schema conventions](docs/api/stage2-contract.md), and
+[database migration/backup runbook](docs/setup/database.md).
+
 ## Team workflow
 
 - Agree on task ownership before editing shared files; use short-lived branches and review each other's changes.

@@ -73,6 +73,11 @@ cd ai-service && .venv/bin/python -m pytest
 
 CI runs the same app-level checks. Never put real cloud, database, or AI provider credentials in this repository.
 
+Stage 2's database tests require Docker and start an isolated PostgreSQL
+Testcontainer. See [database operations](docs/setup/database.md) for the
+Flyway/fixture inspection commands and backup/restore procedure. The included
+`.invalid` demo snapshot is PENDING and cannot be used as trusted information.
+
 ## Shutdown and reset
 
 Stop containers without deleting local data:
