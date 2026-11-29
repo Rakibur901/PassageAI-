@@ -1,69 +1,192 @@
-# PassageAI — agent notes
+# AGENTS.md — Passage AI
 
-## Project state
+Instructions for any AI coding agent working in this repository. Read this file first, then `sprint-breakdown.md` (what to build and in what order) and `class-info.md` (classes, relationships, endpoints).
 
-- CSE470 student monorepo with three apps: `frontend/` (React 19 + Vite + TS), `backend/` (Spring Boot 3.5 MVC, Java 21), `ai-service/` (FastAPI), plus local Postgres/pgvector + MinIO via Compose.
-- Only the Stage 1 skeleton exists: app shell, Spring `/api/v1/health`, AI `/health`. There are no Flyway migrations, no JWT/auth (only HTTP Basic), no domain features, and no `data-collection/` or `docs/` yet.
-- `PROJECT_CONTEXT.md` and `PROJECT_PLAN.md` are the implementation contract. The SRS, untitled notes, and full Project Outline they cite are **not in the workspace**.
-- These docs predate the skeleton (they still say "no application implemented") and describe target future structure. Inspect the actual tree before acting; do not scaffold future stages or empty packages.
+## 1. Project
 
-## Workflow constraints
+Passage AI is an AI-assisted platform that helps applicants plan studying abroad: profile, university/scholarship/occupation/hospital search, documents, timeline and reminders, finance and visa assessment, AI document generation and mock visa interviews, plus an admin side for reference data. It is a university course project (CSE470, BRAC University) delivered incrementally over four sprints.
 
-- Read both plan files at session start, pick the next unfinished **numbered stage**, implement only that stage, then record actual commands/results. Stop at the stage boundary.
-- Implement stages in order; do not generate the full target tree up front. Add DB tables/routes only for the current slice.
-- F1–F24 are candidate features, not 24 counted ones. The course requires ≥20 substantive, demonstrated, faculty-accepted features; login, CRUD verbs, buttons, and roles do not count. Keep "implemented" separate from "faculty-counted"; never claim rubric compliance or mark incomplete work Done.
-- F5 is **hospital/department/services/healthcare** comparison; career discovery is F4.
-- Never hardcode nationality/destination visa rules or invent seeded "official" values. Trusted records need an approved source snapshot plus citations/verification dates; missing or stale data must render as unknown/unavailable. Keep legal/medical disclaimers.
-- MVC rule: React is the View; Spring Controller → Service → Repository → JPA entity is the primary path, with DTOs rather than exposed entities. FastAPI and the collector are internal supporting services; the browser talks only to `/api/v1`.
-- AI is optional: core flows must work during provider outage. Never put LLM, DB, or storage secrets in `VITE_*`.
-- Money uses `BigDecimal`/decimal strings (never JS floats); timestamps are UTC ISO-8601; primary keys are UUIDs.
+## 2. Architecture
 
-## Commands
+The system is **three separately deployable parts**. It is _not_ a single pure-MVC application. MVC thinking applies to how the parts map, but the hard rule is the separation between the parts.
 
-One-time setup:
-
-```sh
-docker compose up -d                 # Postgres :5432, MinIO :9000 / console :9001
-cd frontend && npm ci
-cd ai-service && python3.12 -m venv .venv && .venv/bin/python -m pip install -r requirements.lock
+```
+┌────────────────────┐   HTTPS/JSON    ┌──────────────────────────────┐   REST    ┌────────────────────┐
+│ Frontend  (View)   │ ──────────────► │ Backend (Spring Boot)        │ ────────► │ AI service         │
+│ React + TypeScript │ ◄────────────── │ Controller → Service →       │ ◄──────── │ Python (FastAPI)   │
+│ folder: view/      │                 │ Repository → Model (entity)  │           │ folder: ai-service/│
+└────────────────────┘                 └──────────────┬───────────────┘           └────────────────────┘
+                                                      │ JPA
+                                                      ▼
+                                              PostgreSQL (Neon)
 ```
 
-Dev servers (separate terminals):
+| Part       | Role                                                                                     | Folder        |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------- |
+| Frontend   | The **View**: pages, components, UI state. Talks only to the backend                     | `view/`       |
+| Backend    | **Controller + Service + Repository + Model**: all business logic, security, persistence | `backend/`    |
+| AI service | Stateless Python service for AI features (document generation, mock interview)           | `ai-service/` |
 
-```sh
-cd frontend && npm run dev                                              # 127.0.0.1:5173
-cd backend && ../mvnw spring-boot:run                                   # :8080
-cd ai-service && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+Repository root: `PassageAI/`.
+
+### Hard rules between the parts
+
+1. The frontend calls **only the backend**. It never calls the AI service or the database.
+2. The AI service is called **only by the backend** (through `AiClientService`). It has no database access and no knowledge of users or sessions. The backend passes everything it needs in the request.
+3. All business rules, validation, authorization and persistence live in the **backend**. The frontend may validate for user experience, but never as the only check.
+4. Each part has its own dependencies, config and run command. Don't share code between parts.
+
+## 3. Tech stack
+
+- **Backend:** Java, Spring Boot 4.1.2, Maven (group `com.PassageAI`, artifact `backend`), Spring Web, Spring Data JPA, Spring Security with JWT, Bean Validation, Flyway, PostgreSQL (Neon). Runs on port 8080.
+- **Frontend:** React + TypeScript (Vite), axios, react-router-dom. Minimal and fast. Runs on port 5173 in dev.
+- **AI service:** Python, FastAPI, Pydantic. Runs on its own port (e.g. 8000).
+- **Config:** secrets in `.env` files (never committed). Backend reads the database URL and credentials, `JWT_SECRET`, and the AI service URL from the environment.
+
+## 4. Repository layout
+
+```
+PassageAI/
+├── AGENTS.md
+├── sprint-breakdown.md
+├── class-info.md
+├── backend/
+│   └── src/main/java/com/PassageAI/backend/
+│       ├── config/        CORS, security configuration
+│       ├── controller/    REST endpoints only
+│       ├── service/       business logic
+│       ├── repository/    Spring Data JPA interfaces
+│       ├── entity/        the Model: JPA entities and enums
+│       ├── dto/           request/response records
+│       ├── security/      JwtService, JwtAuthFilter
+│       └── exception/     global error handling
+│   └── src/main/resources/db/migration/   Flyway: V1__..., V2__...
+├── view/
+│   └── src/
+│       ├── api/           axios client + one file per backend area
+│       ├── context/       AuthContext
+│       ├── components/    reusable UI
+│       ├── pages/         one page per feature (ProfilePage, UniversityPage, ...)
+│       ├── routes/        ProtectedRoute, route table
+│       └── types/         TypeScript types mirroring backend DTOs
+└── ai-service/
+    ├── app/               FastAPI app, routers, schemas, services
+    └── requirements.txt
 ```
 
-Full checks, in CI order:
+## 5. Backend rules
 
-```sh
-cd frontend && npm run lint && npm run typecheck && npm test && npm run build
-cd backend && ../mvnw verify
-cd ai-service && .venv/bin/python -m pytest && .venv/bin/python -m ruff check app tests
+**Layering**
+
+- `controller` → `service` → `repository` → `entity`. A controller never calls a repository. A repository never contains business logic.
+- Controllers only: map HTTP to a service call, apply `@Valid`, return a DTO with the right status. No business logic.
+- Services hold the logic and are transactional where they write data.
+- Entities are **never returned from a controller**. Always map to a response DTO.
+
+**DTOs and validation**
+
+- Use Java `record`s for DTOs with Bean Validation annotations (see `RegisterRequest`).
+- Normalize at the DTO boundary (trim and lowercase emails). Never trim passwords.
+- Never log DTOs that contain passwords or tokens.
+
+**Entities**
+
+- Table names are plural `snake_case` (`users`, `applicant_profiles`). Column names are `snake_case`.
+- UUID primary keys, `created_at` / `updated_at` on every table, enums stored with `@Enumerated(EnumType.STRING)`.
+- No setters unless needed. Keep a `protected` no-arg constructor for JPA and a constructor for required fields.
+- Use `User` (role `APPLICANT`) plus `ApplicantProfile` for applicants. There is no separate `Applicant` table.
+
+**Database**
+
+- Schema changes go in **new Flyway migrations** only. Never edit a migration that has been applied.
+- `spring.jpa.hibernate.ddl-auto` is `validate`. Hibernate must never create or alter tables.
+- Foreign keys and unique constraints belong in the migration, not just in annotations.
+
+**REST**
+
+- Paths under `/api/...`, plural nouns, JSON only. Use proper statuses: 200, 201, 204, 400, 401, 403, 404, 409 (duplicates), 422 if needed.
+- Lists that can grow are paginated.
+- Errors come from one `@RestControllerAdvice` and always have the same JSON shape (status, message, field errors when relevant).
+- A duplicate email must return 409 (catch the unique-constraint violation too, not just `existsByEmail`).
+
+**Security**
+
+- Stateless JWT. Public: `/api/auth/**` and `/api/health`. Everything else needs a valid token.
+- Roles: `APPLICANT` and `ADMIN`. Admin endpoints (`/api/admin/**`) require `ADMIN`. Users cannot choose their own role at registration.
+- **Ownership checks are mandatory:** an applicant can only read or change their own profile, applications, documents, plans and sessions. Check ownership in the service, not only in the UI.
+- Passwords hashed with BCrypt. Secrets only from environment variables.
+- File uploads: validate type and size, store outside the web root, never trust the original file name.
+
+**Calling the AI service**
+
+- Only through `AiClientService`. Set timeouts, handle failure with a clear error (not a stack trace), and never send more personal data than the feature needs.
+
+## 6. Frontend rules (View)
+
+- TypeScript strict mode. No `any`. Types in `types/` mirror the backend DTOs.
+- All HTTP goes through the single axios instance in `api/client.ts` (base URL from `VITE_API_URL`, token attached by an interceptor, logout on 401). Never call `fetch` or axios directly inside components.
+- Pages are named after the requirements (`ProfilePage`, `UniversityPage`, `DocumentPage`, ...). Reusable pieces go in `components/`.
+- Auth state in `AuthContext`; protected pages wrapped in `ProtectedRoute`.
+- Every page handles **loading, error and empty** states.
+- No business rules in the UI. Calculations like scores, funding gaps and progress come from the backend.
+- Keep it minimal and fast: no heavy UI libraries unless asked. Make layouts responsive from the start.
+- Never put secrets in frontend code or `VITE_` variables.
+
+## 7. AI service rules (Python)
+
+- FastAPI with Pydantic request/response models. Keep it stateless.
+- Planned endpoints:
+  - `POST /ai/documents/generate` — profile data and document type in, generated text out
+  - `POST /ai/interview/next` — conversation so far and visa context in, next question out
+  - `POST /ai/interview/feedback` — full conversation in, score and feedback out
+- The model provider API key lives only in this service's environment variables.
+- Don't log personal data or full prompts. Return clear errors with proper HTTP statuses so the backend can handle them.
+- No database access and no calls to the frontend.
+
+## 8. Current state and where to look
+
+- **Sprint 0 is done:** backend and frontend skeletons, `User` entity, `Role`, authentication, landing page.
+- **Sprint 1 is next:** F1 Applicant Profile first, then F21 Reference Data, F4, F3, F6, F5.
+- Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
+- The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.
+
+## 9. Commands (verify against the repo)
+
+```
+Backend     cd backend && ./mvnw spring-boot:run      # http://localhost:8080
+            cd backend && ./mvnw test
+Frontend    cd view && npm install && npm run dev      # http://localhost:5173
+            cd view && npm run build
+AI service  cd ai-service && uvicorn app.main:app --reload --port 8000
+Health      GET http://localhost:8080/api/health
 ```
 
-Single tests:
+## 10. Git workflow
 
-```sh
-cd frontend && npx vitest run src/App.test.tsx
-cd backend && ../mvnw -Dtest=HealthControllerTest test
-cd ai-service && .venv/bin/python -m pytest tests/test_health.py::test_health_returns_status_and_timestamp
-```
+- Branches: `main` (stable), `develop` (integration), `feature/F<ID>-<short-name>` per feature.
+- Never commit directly to `main`. Never commit `.env`, secrets, or build output.
+- Small commits with clear messages (`feat(F1): add profile entity and migration`).
+- A feature is done only when it works end to end from the UI, validation and errors are handled, it is tested, and it is merged to `develop`.
 
-## Non-obvious facts and traps
+## 11. Working style with the developer
 
-- The Maven wrapper is at the repo root while `pom.xml` is in `backend/`; run `../mvnw` from `backend/`. CI currently runs `./mvnw` inside `backend/` and will fail until that is fixed.
-- `python3` is not the pinned interpreter (local `python3` may be 3.14). Use `python3.12` or `ai-service/.venv`.
-- Python: `requirements.txt` is the source; `requirements.lock` is hash-locked and generated with `uv pip compile --python-version 3.12 --generate-hashes requirements.txt --output-file requirements.lock`. Update both; never hand-edit the lock.
-- Flyway is enabled and `spring.jpa.hibernate.ddl-auto=validate`. Every schema change needs a new `backend/src/main/resources/db/migration/V*.sql` (the directory does not exist yet). Never switch to `ddl-auto=update`.
-- `SecurityConfig` permits only `/api/v1/health` and `/actuator/health`; everything else is authenticated (HTTP Basic for now). MVC tests bypass filters with `@AutoConfigureMockMvc(addFilters = false)`.
-- Actual backend env names come from `application.yml`: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `SERVER_PORT`, `CORS_ALLOWED_ORIGINS`. `PROJECT_CONTEXT.md` §3 lists `SPRING_DATASOURCE_*`, which the app does not read.
-- Spring and FastAPI do not load `.env` files (no dotenv dependency); the examples are templates. Export variables in the shell or use Compose defaults.
-- Vite proxies `/api` to `127.0.0.1:8080`; Spring routes live under `/api/v1`.
-- Error responses use `{code, message, details, requestId, timestamp}` with `X-Request-Id` on both backends. Do not leak exception internals.
-- Compose data persists in named volumes. `docker compose down -v` deletes local DB/object-store data; only run it when that is intended.
-- Keep `target/`, `node_modules/`, `.venv/`, and populated `.env*` files out of Git; lockfiles, `mvnw`, and `*.example` env files belong in version control. At baseline, only the two plan files are committed, so check `git status` before assuming skeleton files are tracked.
+The developer is a student who **wants to write the code themselves**. Default behavior:
 
-See `README.md`, `RUNBOOK.md`, and `DEPENDENCIES.md` for setup detail, and `PROJECT_CONTEXT.md` for architecture, schema, API contracts, and safety rules.
+1. **Guide, don't take over.** Explain what to build and why, in small steps, in the order of the sprint plan. Don't create or modify project files unless asked to.
+2. **Review what they paste.** Say what the code does, whether it has bugs, and what to improve. Be specific and honest, including when something is wrong or risky.
+3. **Show minimal snippets** only when needed to unblock them (a tricky annotation, a config line). Prefer explaining the idea.
+4. **Explain trade-offs and errors.** When something fails, help them read the error and find the cause rather than just handing over a fix.
+5. **Keep to the plan.** Don't add features, dependencies or architecture changes that aren't in the sprint plan without asking first.
+6. If asked explicitly to write or generate something, do it, following all the rules above.
+
+## 12. Don'ts
+
+- Don't return JPA entities from controllers.
+- Don't put business logic in controllers or in React components.
+- Don't let the frontend call the AI service, or let the AI service touch the database.
+- Don't edit an applied Flyway migration, or let Hibernate change the schema.
+- Don't skip ownership or role checks on an endpoint.
+- Don't log or return passwords, password hashes, JWTs or API keys.
+- Don't commit secrets or `.env` files.
+- Don't add libraries or restructure packages without asking.
+- Don't mark work as done if it hasn't been run and tested.

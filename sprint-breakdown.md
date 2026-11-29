@@ -1,0 +1,265 @@
+# Passage AI — Sprint Breakdown
+
+Four sprints plus a finished Sprint 0. Features are listed in **build order** inside each sprint. Each sprint ends with a demo-able increment.
+
+## Overview
+
+| Sprint | Goal | Features | Count |
+|---|---|---|---|
+| 0 (done) | Project setup, User entity, authentication | — | — |
+| 1 | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
+| 2 | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
+| 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
+| 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
+
+## Sprint 0 — Done
+
+- [x] Spring Boot backend running (Maven, PostgreSQL on Neon, `.env` config)
+- [x] React + TypeScript frontend skeleton (axios)
+- [x] `User` entity, `Role` enum, `RegisterRequest` DTO
+- [x] Authentication (register, login, JWT)
+- [x] Landing page
+
+---
+
+## Sprint 1 — Profile, reference data and search
+
+**Goal:** an applicant creates a profile and searches universities, occupations, scholarships and hospitals. An admin manages the data behind them.
+
+| Order | ID | Feature | Actor | Model | View | Controller | Depends on |
+|---|---|---|---|---|---|---|---|
+| 1 | F1 | Applicant Profile Management | Applicant | ApplicantProfile, Education, WorkExperience, LanguageTest | ProfilePage | ApplicantController | User, auth |
+| 2 | F21 | Reference Data Management | Admin | University, Program, Scholarship, Occupation, Hospital, Department, VisaRequirement | AdminDashboard | AdminController | auth, ADMIN role |
+| 3 | F4 | Occupation Search | Applicant | Occupation | CareerPage | CareerController | F21 data |
+| 4 | F3 | University Search and Comparison | Applicant | University, Program | UniversityPage | UniversityController | F21 data |
+| 5 | F6 | Scholarship Management | Applicant | Scholarship, University | ScholarshipPage | ScholarshipController | F21 data, F3 |
+| 6 | F5 | Hospital Department Search | Applicant | Hospital, Department | HospitalPage | HealthcareController | F21 data |
+
+### Tasks
+
+**F1 Applicant Profile Management** (build first, it sets the pattern for every other feature)
+- [ ] Flyway `V2`: `applicant_profiles`, `educations`, `work_experiences`, `language_tests`
+- [ ] Entities, repositories, DTOs, `ApplicantService`
+- [ ] Endpoints: get my profile, create/update profile, add/edit/delete education, work experience, language test
+- [ ] React `ProfilePage` with sections for personal, academic, professional info and a completion percentage
+
+**F21 Reference Data Management**
+- [ ] Flyway `V3`: reference tables (university, program, scholarship, occupation, hospital, department, visa_requirement)
+- [ ] Admin-only CRUD endpoints (secured by `ADMIN` role)
+- [ ] Seed SQL or CSV with sample data so search features can be demoed
+- [ ] React `AdminDashboard` with a table and form per entity
+
+**F4 Occupation Search**
+- [ ] Search and filter endpoint (keyword, skill, qualification, demand level) with pagination
+- [ ] `CareerPage` with search box, filters, results list, detail view
+- [ ] Compare two or more occupations side by side
+
+**F3 University Search and Comparison**
+- [ ] Search by country, city, program, tuition range, eligibility
+- [ ] Shortlist endpoints (add, remove, list) using the applicant's shortlist table
+- [ ] Compare endpoint and `UniversityPage` comparison view
+- [ ] Eligibility check against the applicant's profile (GPA, language score)
+
+**F6 Scholarship Management**
+- [ ] Search and filter by eligibility, funding type, deadline
+- [ ] Shortlist add/remove/list, comparison view
+- [ ] Deadline sorting, and highlight those closing soon
+
+**F5 Hospital Department Search**
+- [ ] Search hospitals and departments by city, department, service
+- [ ] Hospital detail view with departments, and a comparison view
+
+### Definition of done (sprint demo)
+- [ ] Applicant registers, logs in, completes a profile
+- [ ] Admin adds a university, program, scholarship, occupation and hospital through the dashboard
+- [ ] Applicant searches and compares each of them, and shortlists universities and scholarships
+- [ ] All endpoints tested in Postman; migrations apply cleanly on a fresh database
+
+**Risk:** F3 and F6 are the largest features here. If time runs short, ship search first and comparison second.
+
+---
+
+## Sprint 2 — Documents, timeline and tracking
+
+**Goal:** an applicant uploads documents, gets a timeline, sees reminders and progress, and books appointments. This sprint introduces `Application`, `Timeline`, `Task` and `Document`.
+
+| Order | ID | Feature | Actor | Model | View | Controller | Depends on |
+|---|---|---|---|---|---|---|---|
+| 1 | F9 | Document Management | Applicant | Document | DocumentPage | DocumentController | auth |
+| 2 | F7 | Timeline Generation | Applicant | Application, Timeline, Task | TimelinePage | ApplicationController | F1, F3 (chosen university/program) |
+| 3 | F18 | Application Progress Tracking | Applicant | Application, Timeline, Task | ApplicationTrackingPage | ApplicationController | F7, F9 |
+| 4 | F8 | Automated Reminders | System / Applicant | Reminder, Task | ReminderPage | ApplicationController | F7 |
+| 5 | F17 | Appointment Management | Applicant | Appointment | AppointmentPage | ApplicationController | Application |
+| 6 | F10 | Document Validation | Applicant / System | Document | DocumentValidationPage | DocumentController | F9, F21 (VisaRequirement) |
+
+### Tasks
+
+**F9 Document Management**
+- [ ] Decide file storage (local folder for dev, cloud storage later) and size/type limits
+- [ ] Flyway `V4`: `documents`
+- [ ] Upload, list, download, rename/organize by type, delete endpoints
+- [ ] Only the owner can access a document
+- [ ] React `DocumentPage` with upload and per-type listing
+
+**F7 Timeline Generation**
+- [ ] Flyway `V5`: `applications`, `timelines`, `tasks`
+- [ ] Create an `Application` (applicant, university, program, intake)
+- [ ] Generate tasks from deadlines and requirements (rule-based `TimelineService`)
+- [ ] React `TimelinePage` with tasks ordered by due date
+
+**F18 Application Progress Tracking**
+- [ ] Task status updates (to do, in progress, done)
+- [ ] Progress percentage and application status endpoint
+- [ ] React `ApplicationTrackingPage` with progress bar and task list
+
+**F8 Automated Reminders**
+- [ ] Flyway `V6`: `reminders`
+- [ ] Scheduled job (`@Scheduled`) that finds due reminders and marks them sent
+- [ ] In-app reminders first, email later if time allows
+- [ ] React `ReminderPage` and a notification indicator in the navbar
+
+**F17 Appointment Management**
+- [ ] Flyway `V7`: `appointments`
+- [ ] Create, view, update, cancel endpoints
+- [ ] Auto-create a reminder when an appointment is created
+
+**F10 Document Validation**
+- [ ] Rule-based checks: file type, size, required types present, expiry date
+- [ ] Compare uploaded types against the `VisaRequirement` document list
+- [ ] Show validation status and notes on `DocumentValidationPage`
+
+### Definition of done (sprint demo)
+- [ ] Applicant uploads documents and sees what is missing
+- [ ] Creating an application generates a timeline with tasks
+- [ ] Completing tasks updates progress; a due task produces a reminder
+- [ ] Appointment can be booked and shows up with a reminder
+
+**Risk:** this is the heaviest sprint in logic. If it runs long, move F10 into Sprint 3.
+
+---
+
+## Sprint 3 — Finance, visa risk and AI
+
+**Goal:** an applicant estimates costs, checks proof of funds and visa risk, gets a readiness score, generates documents with AI, and practices a mock interview. The Python AI service is built in this sprint.
+
+| Order | ID | Feature | Actor | Model | View | Controller | Depends on |
+|---|---|---|---|---|---|---|---|
+| 1 | F12 | Relocation Cost Estimation | Applicant | FinancialPlan | FinancialPlanningPage | FinancialController | F3 (tuition), Application |
+| 2 | F13 | Proof of Funds Assessment | Applicant | FinancialPlan, VisaRequirement | FinancialAssessmentPage | FinancialController | F12, F6, F21 |
+| 3 | F2 | Readiness Assessment | Applicant | ApplicantProfile | ReadinessPage | ApplicantController | F1, F9, F13 |
+| 4 | F14 | Visa Risk Assessment | Applicant | VisaRiskAssessment, VisaRequirement | VisaRiskPage | VisaController | F1, F9, F13 |
+| 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | DocumentController | F1, Python AI service |
+| 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | VisaController | F14, Python AI service |
+
+### Tasks
+
+**F12 Relocation Cost Estimation**
+- [ ] Flyway `V8`: `financial_plans`
+- [ ] Cost categories: tuition, accommodation, transportation, living, insurance, visa fees, other
+- [ ] Endpoint to create/update a plan, with total calculated server-side
+- [ ] React `FinancialPlanningPage` with editable cost lines and a total
+
+**F13 Proof of Funds Assessment**
+- [ ] Enter available funds and scholarship amounts
+- [ ] Compare against the plan total and the `VisaRequirement` minimum funds
+- [ ] Return the funding gap and a pass/fail result
+
+**F2 Readiness Assessment**
+- [ ] `ReadinessService` computes a score from profile completeness, documents, language test, funds
+- [ ] Return the score plus a list of missing items
+- [ ] React `ReadinessPage` with score and a missing-items checklist
+
+**F14 Visa Risk Assessment**
+- [ ] Flyway `V9`: `visa_risk_assessments`
+- [ ] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
+- [ ] Risk level (low / medium / high) with recommendations
+
+**F11 AI Document Generation** (introduces the Python service)
+- [ ] Python service (FastAPI) with a document generation endpoint
+- [ ] Spring Boot calls it over REST with profile data; API keys stay in environment variables
+- [ ] Flyway `V10`: `generated_documents`; save each version
+- [ ] React `DocumentGeneratorPage` with type selection, preview, edit, save
+
+**F15 Mock Visa Interview**
+- [ ] Flyway `V11`: `interview_sessions`, `interview_messages`
+- [ ] Python endpoints: next question and feedback on an answer
+- [ ] React `InterviewPage` as a chat-style session with final feedback
+
+### Definition of done (sprint demo)
+- [ ] Applicant builds a cost plan, sees the funding gap and a funds verdict
+- [ ] Readiness score and visa risk show clear missing items and recommendations
+- [ ] AI generates an SOP from the profile; a mock interview runs and gives feedback
+
+**Risk:** the AI features depend on an external API and on prompt quality. Build a simple working version first, and handle API errors and timeouts.
+
+---
+
+## Sprint 4 — Planning, admin tools and release
+
+**Goal:** cover the full journey from readiness review to arrival, add admin automation, and finish the project.
+
+| Order | ID | Feature | Actor | Model | View | Controller | Depends on |
+|---|---|---|---|---|---|---|---|
+| 1 | F16 | Application Readiness Review | Applicant | Application, Document, VisaRequirement | ReadinessReviewPage | ApplicationController | F2, F10, F13, F14, F18 |
+| 2 | F19 | Departure Planning | Applicant | Application, Task, Document | DeparturePlanningPage | ApplicationController | F7, F9, F17 |
+| 3 | F20 | Arrival Planning | Applicant | Application, Task | ArrivalPlanningPage | ApplicationController | F19 |
+| 4 | F23 | Automated Information Collection | System / Admin | ReferenceSource | AdminDashboard | AdminController (DataCollectionService) | F21 |
+| 5 | F24 | Information Source Verification | Admin / System | ReferenceSource, VerificationRecord | AdminDashboard | AdminController | F23 |
+| 6 | F22 | Platform Usage Monitoring | Admin | User, VerificationRecord | AdminDashboard | AdminController | auth, all features |
+
+### Tasks
+
+**F16 Application Readiness Review** *(proposed description: review overall readiness before submission by combining profile, documents, financial and visa assessments)*
+- [ ] Aggregate results from F2, F10, F13, F14, F18 into one review
+- [ ] Final checklist with blockers vs. warnings
+- [ ] React `ReadinessReviewPage`
+
+**F19 Departure Planning / F20 Arrival Planning**
+- [ ] Task templates (category `DEPARTURE` and `ARRIVAL`) generated for an application
+- [ ] Checklists for travel prep, documents to carry, accommodation, transport, essential services
+- [ ] React pages reuse the task list component from F18
+
+**F23 Automated Information Collection**
+- [ ] Flyway `V12`: `reference_sources`
+- [ ] `DataCollectionService` with a scheduled job fetching from configured sources
+- [ ] Updates go to a pending state for admin review instead of overwriting live data
+
+**F24 Information Source Verification**
+- [ ] Flyway `V13`: `verification_records`
+- [ ] Track source URL, last retrieved date, verification status, who verified
+- [ ] Admin screen to mark data verified or outdated
+
+**F22 Platform Usage Monitoring**
+- [ ] Counts: users, applications by status, documents, active users
+- [ ] Charts on the admin dashboard
+
+### Release and wrap-up (reserve time for this)
+- [ ] Bug fixing and end-to-end testing of the main user journey
+- [ ] Deployment of backend, frontend and the Python service
+- [ ] Final report, diagrams and demo preparation
+
+**Cut order if time runs short:** F22, then F24, then F23. Nothing else depends on them.
+
+---
+
+## Dependency map
+
+```
+Auth ─► F1 Profile ─┬─► F3 University ─► F6 Scholarship
+                    │        ▲
+F21 Reference Data ─┴────────┴─► F4, F5
+                    └─► F10 (VisaRequirement), F13, F14
+
+F9 Documents ─► F10 Validation ─► F16 Review
+F7 Timeline ─► F8 Reminders, F18 Tracking ─► F19 Departure ─► F20 Arrival
+F12 Cost ─► F13 Funds ─► F2 Readiness, F14 Visa Risk ─► F15 Mock Interview
+F23 Collection ─► F24 Verification
+```
+
+## Working agreements
+
+- **One feature at a time, as a vertical slice:** migration → entity → repository → service → controller → React page → test.
+- **Branches:** `main` (stable), `develop` (integration), `feature/F<ID>-<name>` per feature. Merge a feature only when it meets the definition of done.
+- **Migrations:** one new Flyway file per change. Never edit an applied migration.
+- **Each sprint:** planning (pick stories, write acceptance criteria), a short daily check, a demo at the end, and a retrospective (what to keep, change, stop).
+- **Definition of done for any feature:** works end to end from the UI, tested, validation and error handling in place, merged to `develop`, demo-able.
