@@ -1,6 +1,6 @@
 # AGENTS.md — Passage AI
 
-Instructions for any AI coding agent working in this repository. Read this file first, then `sprint-breakdown.md` (what to build and in what order) and `class-info.md` (classes, relationships, endpoints).
+Instructions for any AI coding agent working in this repository. Read this file first, then `sprint-breakdown.md` (what to build and in what order) and `class-info.md` (classes, relationships, endpoints). design from `SKILL.md`
 
 ## 1. Project
 
