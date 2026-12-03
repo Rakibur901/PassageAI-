@@ -19,3 +19,7 @@ export function getApiErrorMessage(
 export function getApiFieldErrors(error: unknown): Record<string, string> {
   return getApiError(error)?.fieldErrors ?? {}
 }
+
+export function isNotFoundError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404
+}
