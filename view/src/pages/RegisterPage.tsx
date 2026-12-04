@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -46,14 +46,14 @@ export function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="text-foreground font-medium underline-offset-4 hover:underline"
+            className="text-primary font-semibold underline-offset-4 hover:underline"
           >
             Log in
           </Link>
         </>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit}>
         {error ? <Alert variant="destructive">{error}</Alert> : null}
 
         <div className="space-y-2">
@@ -79,7 +79,7 @@ export function RegisterPage() {
             id="password"
             type="password"
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="Create a password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             aria-invalid={Boolean(fieldErrors.password)}
@@ -94,11 +94,11 @@ export function RegisterPage() {
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
-              <Loader2 className="size-4 animate-spin" />
-              Creating account...
+              <CircleNotchIcon className="size-4 animate-spin" />
+              Creating account
             </>
           ) : (
             'Create account'

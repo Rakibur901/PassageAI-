@@ -123,6 +123,7 @@ PassageAI/
 
 ## 6. Frontend rules (View)
 
+- Follow `view/DESIGN.md` for every visual decision: tokens, text styles, icons, motion and states. It maps `SKILL.md` onto this codebase, so read it before styling anything.
 - TypeScript strict mode. No `any`. Types in `types/` mirror the backend DTOs.
 - All HTTP goes through the single axios instance in `api/client.ts` (base URL from `VITE_API_URL`, token attached by an interceptor, logout on 401). Never call `fetch` or axios directly inside components.
 - Pages are named after the requirements (`ProfilePage`, `UniversityPage`, `DocumentPage`, ...). Reusable pieces go in `components/`.

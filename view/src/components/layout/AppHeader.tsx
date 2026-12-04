@@ -1,52 +1,99 @@
-import { LogOut, Sparkles } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { SignOutIcon } from '@phosphor-icons/react'
+import { NavLink, useNavigate } from 'react-router-dom'
 
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
-import { cn } from "@/lib/utils";
+import { Logo } from '@/components/brand/logo'
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/hooks/useAuth'
+import { cn } from '@/lib/utils'
+
+const navItems = [
+  { to: '/dashboard', label: 'Dashboard', hideOnMobile: true },
+  { to: '/profile', label: 'Profile', hideOnMobile: false },
+]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    "inline-flex h-8 items-center rounded-md px-2.5 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
-    isActive && "bg-accent text-accent-foreground",
-  );
+    'relative inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-300 ease-brand',
+    'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+    isActive
+      ? 'bg-brand-50 text-brand-700'
+      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+  )
+}
+
+function initials(email: string | undefined) {
+  if (!email) {
+    return '·'
+  }
+  return email.slice(0, 1).toUpperCase()
 }
 
 export function AppHeader() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
 
   function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
+    logout()
+    navigate('/login', { replace: true })
   }
 
   return (
-    <header className="bg-background border-b">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4">
-        <Link to="/dashboard" className="flex items-center gap-2 font-semibold">
-          <Sparkles className="size-5" />
-          PassageAI
-        </Link>
+    <header className="bg-background/80 sticky top-0 z-30 border-b border-border/70 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Logo to="/dashboard" />
 
-        <nav className="flex items-center gap-1">
-          <NavLink to="/dashboard" className={navLinkClass}>
-            Dashboard
-          </NavLink>
-          <NavLink to="/profile" className={navLinkClass}>
-            Profile
-          </NavLink>
+        <nav aria-label="Main" className="flex items-center gap-1">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={(state) =>
+                cn(
+                  navLinkClass(state),
+                  item.hideOnMobile && 'max-sm:hidden',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {item.label}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'size-1.5 rounded-full transition-opacity duration-300',
+                      isActive ? 'bg-brand-600 opacity-100' : 'opacity-0',
+                    )}
+                  />
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-2 sm:flex">
+            <span
+              className="bg-brand-600 flex size-8 items-center justify-center rounded-full text-sm font-semibold text-white"
+              aria-hidden
+            >
+              {initials(user?.email)}
+            </span>
+            <span className="text-muted-foreground hidden max-w-40 truncate text-sm md:block">
+              {user?.email}
+            </span>
+          </span>
+
           <Button
             variant="outline"
             size="sm"
             onClick={handleLogout}
             aria-label="Log out"
           >
-            <LogOut className="size-4" />
+            <SignOutIcon className="size-4" />
             <span className="hidden sm:inline">Log out</span>
           </Button>
-        </nav>
+        </div>
       </div>
     </header>
-  );
+  )
 }

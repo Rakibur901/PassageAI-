@@ -3,7 +3,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ---------------------------------------------------------------------------
+   Passage AI design system
+   ---------------------------------------------------------------------------
+   Every visual value in the app resolves through this file. Components use the
+   named text styles and the theme colours below instead of ad hoc sizes.
+   See view/DESIGN.md for the rules and the checklist.
+--------------------------------------------------------------------------- */
+
 @theme inline {
+  /* Typeface: Manrope is the single site font (SKILL.md B1). */
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion: one weighted curve, decelerating into place (SKILL.md B7). */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -19,56 +33,118 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /* Indigo brand ramp, used for emphasis and data visualisation. */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+
+  /* Sand surface ramp for warm neutral blocks. */
+  --color-sand-50: var(--sand-50);
+  --color-sand-100: var(--sand-100);
+  --color-sand-200: var(--sand-200);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+
+  /* Warm paper background, deep indigo ink. */
+  --background: oklch(0.985 0.007 85);
+  --foreground: oklch(0.2 0.022 272);
+
+  --card: oklch(0.998 0.002 85);
+  --card-foreground: oklch(0.2 0.022 272);
+  --popover: oklch(0.998 0.002 85);
+  --popover-foreground: oklch(0.2 0.022 272);
+
+  --primary: oklch(0.47 0.19 275);
+  --primary-foreground: oklch(0.99 0.004 85);
+
+  --secondary: oklch(0.95 0.013 85);
+  --secondary-foreground: oklch(0.29 0.035 275);
+
+  --muted: oklch(0.955 0.008 85);
+  --muted-foreground: oklch(0.5 0.02 275);
+
+  --accent: oklch(0.94 0.03 275);
+  --accent-foreground: oklch(0.36 0.13 275);
+
+  --destructive: oklch(0.55 0.21 27);
+
+  --success: oklch(0.48 0.12 156);
+  --success-soft: oklch(0.96 0.03 156);
+
+  --border: oklch(0.9 0.012 85);
+  --input: oklch(0.9 0.012 85);
+  --ring: oklch(0.47 0.19 275);
+
+  --brand-50: oklch(0.972 0.014 275);
+  --brand-100: oklch(0.94 0.032 275);
+  --brand-200: oklch(0.88 0.062 275);
+  --brand-500: oklch(0.55 0.19 275);
+  --brand-600: oklch(0.47 0.19 275);
+  --brand-700: oklch(0.39 0.16 275);
+
+  --sand-50: oklch(0.985 0.009 85);
+  --sand-100: oklch(0.965 0.014 85);
+  --sand-200: oklch(0.935 0.02 85);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  /* Dark surfaces stay on the approved neutral ramp (SKILL.md B4). */
+  --background: #181818;
+  --foreground: #f5f5f5;
+
+  --card: #1f1f1f;
+  --card-foreground: #f5f5f5;
+  --popover: #1f1f1f;
+  --popover-foreground: #f5f5f5;
+
+  --primary: oklch(0.66 0.16 275);
+  --primary-foreground: #131209;
+
+  --secondary: #272727;
+  --secondary-foreground: #f5f5f5;
+
+  --muted: #272727;
+  --muted-foreground: #a3a3a3;
+
+  --accent: #313131;
+  --accent-foreground: #f5f5f5;
+
+  --destructive: oklch(0.7 0.19 22);
+
+  --success: oklch(0.75 0.13 156);
+  --success-soft: #272727;
+
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: oklch(0.66 0.16 275);
+
+  --brand-50: #272727;
+  --brand-100: #313131;
+  --brand-200: #3b3b3b;
+  --brand-500: oklch(0.72 0.14 275);
+  --brand-600: oklch(0.66 0.16 275);
+  --brand-700: oklch(0.6 0.15 275);
+
+  --sand-50: #1f1f1f;
+  --sand-100: #272727;
+  --sand-200: #313131;
 }
 
 @layer base {
@@ -82,5 +158,236 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    text-wrap: pretty;
+  }
+
+  /* Manrope has no italic cut in use; keep the interface upright (SKILL.md B1). */
+  em,
+  i {
+    font-style: normal;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--brand-200);
+    color: var(--foreground);
+  }
+}
+
+@layer components {
+  /* -------------------------------------------------------------------------
+     Named text styles (SKILL.md B1). Use these classes, never loose sizes.
+  ------------------------------------------------------------------------- */
+
+  /* Hero sizes step up with the viewport so the headline never towers over a
+     phone. 36 / 48 / 60. */
+  .heading-1 {
+    @apply text-4xl font-semibold sm:text-5xl lg:text-6xl;
+  }
+  .heading-2 {
+    @apply text-5xl font-semibold;
+  }
+  .heading-3 {
+    @apply text-3xl font-semibold sm:text-4xl;
+  }
+  .heading-4 {
+    @apply text-3xl font-semibold;
+  }
+  .heading-5 {
+    @apply text-2xl font-semibold;
+  }
+  .heading-6 {
+    @apply text-xl font-semibold;
+  }
+
+  .title-1 {
+    @apply text-xl font-medium;
+  }
+  .title-2 {
+    @apply text-lg font-medium;
+  }
+  .title-3 {
+    @apply text-base font-medium;
+  }
+  .title-4 {
+    @apply text-sm font-medium;
+  }
+  .title-5 {
+    @apply text-xs font-medium;
+  }
+
+  .body-1 {
+    @apply text-base font-semibold;
+  }
+  .body-2 {
+    @apply text-base font-medium;
+  }
+  .body-3 {
+    @apply text-base font-normal;
+  }
+  .body-4 {
+    @apply text-sm font-semibold;
+  }
+  .body-5 {
+    @apply text-sm font-medium;
+  }
+  .body-6 {
+    @apply text-sm font-normal;
+  }
+
+  .caption-1 {
+    @apply text-sm font-medium;
+  }
+  .caption-2 {
+    @apply text-sm font-normal;
+  }
+  .caption-3 {
+    @apply text-xs font-semibold;
+  }
+  .caption-4 {
+    @apply text-xs font-medium;
+  }
+  .caption-5 {
+    @apply text-xs font-normal;
+  }
+
+  /* -------------------------------------------------------------------------
+     Surfaces and helpers
+  ------------------------------------------------------------------------- */
+
+  /* Hero heading gradient (SKILL.md B5: light 000 to 666, dark fff to 9b9b9b). */
+  .text-gradient-hero {
+    background-image: linear-gradient(90deg, #000000 0%, #666666 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .dark .text-gradient-hero {
+    background-image: linear-gradient(90deg, #ffffff 0%, #9b9b9b 100%);
+  }
+
+  /* Skeleton placeholder, shaped like the content it stands in for (B9). */
+  .skeleton {
+    @apply bg-muted relative overflow-hidden rounded-md;
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--card) 75%, transparent) 50%,
+      transparent 100%
+    );
+    animation: skeleton-sweep 1.6s var(--ease-brand) infinite;
+  }
+
+  /* Thin rule used between stacked sections. */
+  .hairline {
+    @apply bg-border h-px w-full;
+  }
+
+  /* Tagline reveal: each word lifts from a muted tone as it crosses the
+     trigger line (SKILL.md B11). The muting class is only added once the
+     observer is running, so the text is never hidden without JavaScript. */
+  .tagline-word {
+    display: inline-block;
+    white-space: pre;
+    transition: opacity 520ms var(--ease-brand);
+  }
+
+  .tagline-word.is-muted {
+    opacity: 0.28;
+  }
+
+  .tagline-word.is-visible {
+    opacity: 1;
+  }
+}
+
+@keyframes skeleton-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  /* Scroll reveal for sections, transform and opacity only (SKILL.md B7).
+     Content is visible by default. The hook adds `reveal-armed` only after it
+     has confirmed the element is off screen, so an element is never left
+     hidden if the observer fails to run. */
+  .reveal {
+    transition:
+      opacity 700ms var(--ease-brand),
+      transform 700ms var(--ease-brand);
+  }
+
+  .reveal.reveal-armed {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal,
+  .reveal.reveal-armed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .tagline-word,
+  .tagline-word.is-muted {
+    opacity: 1;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }
