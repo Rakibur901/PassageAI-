@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 
 import { AdminDashboard } from '@/pages/AdminDashboard'
+import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
@@ -23,6 +24,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/careers" element={<CareerPage />} />
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminDashboard />} />
         </Route>

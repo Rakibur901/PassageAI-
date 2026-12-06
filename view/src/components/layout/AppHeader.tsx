@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 
 const baseNavItems = [
   { to: '/dashboard', label: 'Dashboard', hideOnMobile: true },
+  { to: '/careers', label: 'Careers', hideOnMobile: false },
   { to: '/profile', label: 'Profile', hideOnMobile: false },
 ]
 
