@@ -3,13 +3,16 @@ import { Route, Routes } from 'react-router-dom'
 import { AdminDashboard } from '@/pages/AdminDashboard'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { HospitalPage } from '@/pages/HospitalPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { UniversityPage } from '@/pages/UniversityPage'
 import { AdminRoute } from '@/routes/AdminRoute'
+import { ApplicantRoute } from '@/routes/ApplicantRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 
 function App() {
@@ -22,9 +25,13 @@ function App() {
       <Route path="/terms" element={<TermsPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route element={<ApplicantRoute />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
         <Route path="/careers" element={<CareerPage />} />
+        <Route path="/universities" element={<UniversityPage />} />
+        <Route path="/hospitals" element={<HospitalPage />} />
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminDashboard />} />
         </Route>
