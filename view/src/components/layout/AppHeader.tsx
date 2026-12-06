@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
-const navItems = [
+const baseNavItems = [
   { to: '/dashboard', label: 'Dashboard', hideOnMobile: true },
   { to: '/profile', label: 'Profile', hideOnMobile: false },
 ]
@@ -31,6 +31,14 @@ function initials(email: string | undefined) {
 export function AppHeader() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+
+  const navItems =
+    user?.role === 'ADMIN'
+      ? [
+          ...baseNavItems,
+          { to: '/admin', label: 'Admin', hideOnMobile: true },
+        ]
+      : baseNavItems
 
   function handleLogout() {
     logout()
