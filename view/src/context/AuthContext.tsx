@@ -79,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(auth.token)
     setUser(loggedInUser)
     setIsLoading(false)
+    return loggedInUser
   }, [])
 
   const register = useCallback(async (payload: RegisterPayload) => {
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(auth.token)
     setUser(registeredUser)
     setIsLoading(false)
+    return registeredUser
   }, [])
 
   const logout = useCallback(() => {
