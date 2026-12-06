@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 
+import { AdminDashboard } from '@/pages/AdminDashboard'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
@@ -7,6 +8,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { AdminRoute } from '@/routes/AdminRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 
 function App() {
@@ -21,6 +23,9 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
