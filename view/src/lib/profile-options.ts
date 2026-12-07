@@ -35,3 +35,21 @@ export function languageTestLabel(value: LanguageTestType): string {
     value
   )
 }
+
+export type FundingType = 'FULL' | 'PARTIAL' | 'STIPEND'
+
+export const FUNDING_TYPE_OPTIONS: ReadonlyArray<{
+  value: FundingType
+  label: string
+}> = [
+  { value: 'FULL', label: 'Full funding' },
+  { value: 'PARTIAL', label: 'Partial funding' },
+  { value: 'STIPEND', label: 'Stipend' },
+]
+
+export function fundingTypeLabel(value: FundingType): string {
+  return (
+    FUNDING_TYPE_OPTIONS.find((option) => option.value === value)?.label ??
+    value
+  )
+}

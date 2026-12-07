@@ -10,6 +10,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { ScholarshipPage } from '@/pages/ScholarshipPage'
 import { UniversityPage } from '@/pages/UniversityPage'
 import { AdminRoute } from '@/routes/AdminRoute'
 import { ApplicantRoute } from '@/routes/ApplicantRoute'
@@ -31,6 +32,7 @@ function App() {
         </Route>
         <Route path="/careers" element={<CareerPage />} />
         <Route path="/universities" element={<UniversityPage />} />
+        <Route path="/scholarships" element={<ScholarshipPage />} />
         <Route path="/hospitals" element={<HospitalPage />} />
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminDashboard />} />
