@@ -38,36 +38,36 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 ### Tasks
 
 **F1 Applicant Profile Management** (build first, it sets the pattern for every other feature)
-- [ ] Flyway `V2`: `applicant_profiles`, `educations`, `work_experiences`, `language_tests`
-- [ ] Entities, repositories, DTOs, `ApplicantService`
-- [ ] Endpoints: get my profile, create/update profile, add/edit/delete education, work experience, language test
-- [ ] React `ProfilePage` with sections for personal, academic, professional info and a completion percentage
+- [x] Flyway `V2`: `applicant_profiles`, `educations`, `work_experiences`, `language_tests`
+- [x] Entities, repositories, DTOs, `ApplicantService`
+- [x] Endpoints: get my profile, create/update profile, add/edit/delete education, work experience, language test
+- [x] React `ProfilePage` with sections for personal, academic, professional info and a completion percentage
 
 **F21 Reference Data Management**
-- [ ] Flyway `V3`: reference tables (university, program, scholarship, occupation, hospital, department, visa_requirement)
-- [ ] Admin-only CRUD endpoints (secured by `ADMIN` role)
-- [ ] Seed SQL or CSV with sample data so search features can be demoed
-- [ ] React `AdminDashboard` with a table and form per entity
+- [x] Flyway `V3`: reference tables (university, program, scholarship, occupation, hospital, department, visa_requirement)
+- [x] Admin-only CRUD endpoints (secured by `ADMIN` role)
+- [x] Seed SQL or CSV with sample data so search features can be demoed
+- [x] React `AdminDashboard` with a table and form per entity
 
 **F4 Occupation Search**
-- [ ] Search and filter endpoint (keyword, skill, qualification, demand level) with pagination
-- [ ] `CareerPage` with search box, filters, results list, detail view
-- [ ] Compare two or more occupations side by side
+- [x] Search and filter endpoint (keyword, skill, qualification, demand level) with pagination
+- [x] `CareerPage` with search box, filters, results list, detail view
+- [x] Compare two or more occupations side by side
 
 **F3 University Search and Comparison**
-- [ ] Search by country, city, program, tuition range, eligibility
-- [ ] Shortlist endpoints (add, remove, list) using the applicant's shortlist table
-- [ ] Compare endpoint and `UniversityPage` comparison view
-- [ ] Eligibility check against the applicant's profile (GPA, language score)
+- [x] Search by country, city, program, tuition range, eligibility
+- [x] Shortlist endpoints (add, remove, list) using the applicant's shortlist table
+- [x] Compare endpoint and `UniversityPage` comparison view
+- [x] Eligibility check against the applicant's profile (GPA, language score)
 
 **F6 Scholarship Management**
-- [ ] Search and filter by eligibility, funding type, deadline
-- [ ] Shortlist add/remove/list, comparison view
-- [ ] Deadline sorting, and highlight those closing soon
+- [x] Search and filter by eligibility, funding type, deadline
+- [x] Shortlist add/remove/list, comparison view
+- [x] Deadline sorting, and highlight those closing soon
 
 **F5 Hospital Department Search**
-- [ ] Search hospitals and departments by city, department, service
-- [ ] Hospital detail view with departments, and a comparison view
+- [x] Search hospitals and departments by city, department, service
+- [x] Hospital detail view with departments, and a comparison view
 
 ### Definition of done (sprint demo)
 - [ ] Applicant registers, logs in, completes a profile

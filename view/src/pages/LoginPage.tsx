@@ -29,8 +29,10 @@ export function LoginPage() {
     setIsSubmitting(true)
 
     try {
-      await login({ email, password })
-      navigate(redirectTo, { replace: true })
+      const currentUser = await login({ email, password })
+      navigate(currentUser.role === 'ADMIN' ? '/admin' : redirectTo, {
+        replace: true,
+      })
     } catch (submitError) {
       setError(getApiErrorMessage(submitError, 'Unable to log in.'))
     } finally {
