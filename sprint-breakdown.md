@@ -61,9 +61,9 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] Eligibility check against the applicant's profile (GPA, language score)
 
 **F6 Scholarship Management**
-- [ ] Search and filter by eligibility, funding type, deadline
-- [ ] Shortlist add/remove/list, comparison view
-- [ ] Deadline sorting, and highlight those closing soon
+- [x] Search and filter by eligibility, funding type, deadline
+- [x] Shortlist add/remove/list, comparison view
+- [x] Deadline sorting, and highlight those closing soon
 
 **F5 Hospital Department Search**
 - [x] Search hospitals and departments by city, department, service
