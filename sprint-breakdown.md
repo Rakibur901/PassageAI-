@@ -7,7 +7,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 | Sprint | Goal | Features | Count |
 |---|---|---|---|
 | 0 (done) | Project setup, User entity, authentication | — | — |
-| 1 | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
+| 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
 | 2 | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
 | 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
 | 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
@@ -22,7 +22,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 
 ---
 
-## Sprint 1 — Profile, reference data and search
+## Sprint 1 — Done: profile, reference data and search
 
 **Goal:** an applicant creates a profile and searches universities, occupations, scholarships and hospitals. An admin manages the data behind them.
 
@@ -70,10 +70,10 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] Hospital detail view with departments, and a comparison view
 
 ### Definition of done (sprint demo)
-- [ ] Applicant registers, logs in, completes a profile
-- [ ] Admin adds a university, program, scholarship, occupation and hospital through the dashboard
-- [ ] Applicant searches and compares each of them, and shortlists universities and scholarships
-- [ ] All endpoints tested in Postman; migrations apply cleanly on a fresh database
+- [x] Applicant registers, logs in, completes a profile
+- [x] Admin adds a university, program, scholarship, occupation and hospital through the dashboard
+- [x] Applicant searches and compares each of them, and shortlists universities and scholarships
+- [x] All endpoints tested in Postman; migrations apply cleanly on a fresh database
 
 **Risk:** F3 and F6 are the largest features here. If time runs short, ship search first and comparison second.
 
