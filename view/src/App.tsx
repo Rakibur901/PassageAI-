@@ -12,6 +12,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ScholarshipPage } from '@/pages/ScholarshipPage'
+import { TimelinePage } from '@/pages/TimelinePage'
 import { UniversityPage } from '@/pages/UniversityPage'
 import { AdminRoute } from '@/routes/AdminRoute'
 import { ApplicantRoute } from '@/routes/ApplicantRoute'
@@ -30,6 +31,7 @@ function App() {
         <Route element={<ApplicantRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/documents" element={<DocumentPage />} />
         </Route>
         <Route path="/careers" element={<CareerPage />} />

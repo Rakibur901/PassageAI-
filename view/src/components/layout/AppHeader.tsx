@@ -21,6 +21,24 @@ const documentNavItem = {
   hideOnMobile: false,
 }
 
+const timelineNavItem = {
+  to: '/timeline',
+  label: 'Timeline',
+  hideOnMobile: true,
+}
+
+const applicantNavItems = [
+  baseNavItems[0],
+  timelineNavItem,
+  ...baseNavItems.slice(1),
+  documentNavItem,
+]
+
+const adminNavItems = [
+  ...baseNavItems,
+  { to: '/admin', label: 'Admin', hideOnMobile: true },
+]
+
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     'relative inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-300 ease-brand',
@@ -42,13 +60,7 @@ export function AppHeader() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const navItems =
-    user?.role === 'ADMIN'
-      ? [
-          ...baseNavItems,
-          { to: '/admin', label: 'Admin', hideOnMobile: true },
-        ]
-      : [...baseNavItems, documentNavItem]
+  const navItems = user?.role === 'ADMIN' ? adminNavItems : applicantNavItems
 
   function handleLogout() {
     logout()
