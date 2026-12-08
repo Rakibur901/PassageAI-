@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { AdminDashboard } from '@/pages/AdminDashboard'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { DocumentPage } from '@/pages/DocumentPage'
 import { HospitalPage } from '@/pages/HospitalPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
@@ -29,6 +30,7 @@ function App() {
         <Route element={<ApplicantRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/documents" element={<DocumentPage />} />
         </Route>
         <Route path="/careers" element={<CareerPage />} />
         <Route path="/universities" element={<UniversityPage />} />

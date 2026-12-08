@@ -15,6 +15,12 @@ const baseNavItems = [
   { to: '/profile', label: 'Profile', hideOnMobile: false },
 ]
 
+const documentNavItem = {
+  to: '/documents',
+  label: 'Documents',
+  hideOnMobile: false,
+}
+
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
     'relative inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-300 ease-brand',
@@ -42,7 +48,7 @@ export function AppHeader() {
           ...baseNavItems,
           { to: '/admin', label: 'Admin', hideOnMobile: true },
         ]
-      : baseNavItems
+      : [...baseNavItems, documentNavItem]
 
   function handleLogout() {
     logout()
