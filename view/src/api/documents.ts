@@ -1,0 +1,61 @@
+import type { PageResponse } from '@/types/search'
+import type {
+  DocumentRecord,
+  DocumentType,
+  UpdateDocumentInput,
+  UploadDocumentInput,
+} from '@/types/document'
+
+import { api } from './client'
+
+export interface DocumentQuery {
+  type?: DocumentType | ''
+  page: number
+  size: number
+}
+
+export async function listDocuments(
+  query: DocumentQuery,
+): Promise<PageResponse<DocumentRecord>> {
+  const { data } = await api.get<PageResponse<DocumentRecord>>('/documents', {
+    params: {
+      page: query.page,
+      size: query.size,
+      ...(query.type ? { type: query.type } : {}),
+    },
+  })
+  return data
+}
+
+export async function uploadDocument(
+  input: UploadDocumentInput,
+): Promise<DocumentRecord> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('type', input.type)
+  if (input.expiryDate) {
+    form.append('expiryDate', input.expiryDate)
+  }
+
+  const { data } = await api.post<DocumentRecord>('/documents', form)
+  return data
+}
+
+export async function downloadDocument(id: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/documents/${id}/download`, {
+    responseType: 'blob',
+  })
+  return data
+}
+
+export async function updateDocument(
+  id: string,
+  input: UpdateDocumentInput,
+): Promise<DocumentRecord> {
+  const { data } = await api.patch<DocumentRecord>(`/documents/${id}`, input)
+  return data
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  await api.delete(`/documents/${id}`)
+}

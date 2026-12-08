@@ -18,6 +18,22 @@ export function formatDate(value: string): string {
   })
 }
 
+/** File size in the largest sensible unit, e.g. `248 KB` or `3.4 MB`. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`
+  }
+  const units = ['KB', 'MB', 'GB']
+  let value = bytes / 1024
+  let unitIndex = 0
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024
+    unitIndex += 1
+  }
+  const rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10
+  return `${rounded} ${units[unitIndex]}`
+}
+
 /** Salary shown with its currency; falls back gracefully on bad codes. */
 export function formatSalary(
   amount: number | null,
