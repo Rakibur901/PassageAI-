@@ -9,7 +9,7 @@ and deletes them. Every document is private to its owner.
 | 1 | Storage foundation, migration, entity and repository | Done |
 | 2 | Upload/list/download/update/delete API with tests | Done |
 | 3 | `DocumentPage` UI | Done |
-| 4 | Verification and merge to `develop` | In progress |
+| 4 | Verification and merge to `develop` | Done |
 
 Endpoints (from `class-info.md`):
 
@@ -102,7 +102,7 @@ an extension still downloads with a sensible name.
       delete, ownership (second user gets 404), empty/oversized/wrong-type
       uploads and unauthenticated access.
 - [x] `npm run build` passes.
-- [ ] Merge `feature/F9-document-management` into `develop` and mark F9 done in
+- [x] Merge `feature/F9-document-management` into `develop` and mark F9 done in
       `sprint-breakdown.md`.
 
 ## Risks / watch-outs

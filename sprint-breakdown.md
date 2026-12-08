@@ -95,11 +95,11 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 ### Tasks
 
 **F9 Document Management**
-- [ ] Decide file storage (local folder for dev, cloud storage later) and size/type limits
-- [ ] Flyway `V4`: `documents`
-- [ ] Upload, list, download, rename/organize by type, delete endpoints
-- [ ] Only the owner can access a document
-- [ ] React `DocumentPage` with upload and per-type listing
+- [x] Decide file storage (local folder for dev, cloud storage later) and size/type limits
+- [x] Flyway `V7`: `documents`
+- [x] Upload, list, download, rename/organize by type, delete endpoints
+- [x] Only the owner can access a document
+- [x] React `DocumentPage` with upload and per-type listing
 
 **F7 Timeline Generation**
 - [ ] Flyway `V5`: `applications`, `timelines`, `tasks`
