@@ -102,10 +102,10 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] React `DocumentPage` with upload and per-type listing
 
 **F7 Timeline Generation**
-- [ ] Flyway `V5`: `applications`, `timelines`, `tasks`
-- [ ] Create an `Application` (applicant, university, program, intake)
-- [ ] Generate tasks from deadlines and requirements (rule-based `TimelineService`)
-- [ ] React `TimelinePage` with tasks ordered by due date
+- [x] Flyway `V8`: `applications`, `timelines`, `tasks`
+- [x] Create an `Application` (applicant, university, program, intake)
+- [x] Generate tasks from deadlines and requirements (rule-based `TimelineService`)
+- [x] React `TimelinePage` with tasks ordered by due date
 
 **F18 Application Progress Tracking**
 - [ ] Task status updates (to do, in progress, done)
