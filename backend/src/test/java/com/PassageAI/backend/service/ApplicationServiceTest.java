@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.PassageAI.backend.dto.ApplicationDetailResponse;
+import com.PassageAI.backend.dto.ApplicationProgressResponse;
 import com.PassageAI.backend.dto.ApplicationSummaryResponse;
 import com.PassageAI.backend.dto.CreateApplicationRequest;
 import com.PassageAI.backend.dto.PageResponse;
@@ -275,6 +276,74 @@ class ApplicationServiceTest {
         assertThat(response.tasks()).allSatisfy(task ->
                 assertThat(task.status()).isEqualTo(TaskStatus.TODO));
         verify(applicationRepository).save(application);
+    }
+
+    // ---- progress (F18) --------------------------------------------------
+
+    @Test
+    void progressReportsCountsPercentAndNextTask() {
+        User user = user();
+        ApplicantProfile profile = profile(user);
+        Application application = application(profile, university("Progress University"),
+                LocalDate.now().plusDays(200));
+        application.getTasks().get(0).markDone();
+        application.getTasks().get(1).changeStatus(TaskStatus.IN_PROGRESS);
+        when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+        when(applicationRepository.findByIdAndProfileId(application.getId(), profile.getId()))
+                .thenReturn(Optional.of(application));
+
+        ApplicationProgressResponse response = applicationService.progress(user.getId(),
+                application.getId());
+
+        assertThat(response.applicationId()).isEqualTo(application.getId());
+        assertThat(response.status()).isEqualTo(com.PassageAI.backend.entity.ApplicationStatus.DRAFT);
+        assertThat(response.taskCount()).isEqualTo(TimelineService.GENERATED_TASK_COUNT);
+        assertThat(response.completedTaskCount()).isEqualTo(1);
+        assertThat(response.inProgressTaskCount()).isEqualTo(1);
+        assertThat(response.overdueTaskCount()).isZero();
+        assertThat(response.progressPercent())
+                .isEqualTo(100 / TimelineService.GENERATED_TASK_COUNT);
+        assertThat(response.nextTask()).isNotNull();
+        assertThat(response.nextTask().status()).isNotEqualTo(TaskStatus.DONE);
+        assertThat(response.tasks()).hasSize(TimelineService.GENERATED_TASK_COUNT);
+        assertThat(response.tasks()).isSortedAccordingTo(
+                java.util.Comparator.comparing(com.PassageAI.backend.dto.TaskResponse::dueDate));
+    }
+
+    @Test
+    void progressHandlesAnApplicationWithoutTasks() {
+        User user = user();
+        ApplicantProfile profile = profile(user);
+        Application application = new Application(profile, university("Empty University"),
+                program(university("Empty University"), LocalDate.now().plusDays(200)),
+                "Fall 2027");
+        ReflectionTestUtils.setField(application, "id", UUID.randomUUID());
+        when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+        when(applicationRepository.findByIdAndProfileId(application.getId(), profile.getId()))
+                .thenReturn(Optional.of(application));
+
+        ApplicationProgressResponse response = applicationService.progress(user.getId(),
+                application.getId());
+
+        assertThat(response.taskCount()).isZero();
+        assertThat(response.progressPercent()).isZero();
+        assertThat(response.nextTask()).isNull();
+        assertThat(response.tasks()).isEmpty();
+    }
+
+    @Test
+    void progressReturnsOnlyAnApplicationOwnedByTheCaller() {
+        User user = user();
+        ApplicantProfile profile = profile(user);
+        UUID applicationId = UUID.randomUUID();
+        when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+        when(applicationRepository.findByIdAndProfileId(applicationId, profile.getId()))
+                .thenReturn(Optional.empty());
+
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
+                () -> applicationService.progress(user.getId(), applicationId));
+
+        assertThat(exception.getMessage()).isEqualTo("Application not found");
     }
 
     // ---- helpers ---------------------------------------------------------

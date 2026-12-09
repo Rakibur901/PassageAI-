@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 
 import { AdminDashboard } from '@/pages/AdminDashboard'
+import { ApplicationTrackingPage } from '@/pages/ApplicationTrackingPage'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DocumentPage } from '@/pages/DocumentPage'
@@ -32,6 +33,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/timeline" element={<TimelinePage />} />
+          <Route path="/tracking" element={<ApplicationTrackingPage />} />
           <Route path="/documents" element={<DocumentPage />} />
         </Route>
         <Route path="/careers" element={<CareerPage />} />

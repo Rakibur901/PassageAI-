@@ -27,9 +27,16 @@ const timelineNavItem = {
   hideOnMobile: true,
 }
 
+const trackingNavItem = {
+  to: '/tracking',
+  label: 'Tracking',
+  hideOnMobile: true,
+}
+
 const applicantNavItems = [
   baseNavItems[0],
   timelineNavItem,
+  trackingNavItem,
   ...baseNavItems.slice(1),
   documentNavItem,
 ]
