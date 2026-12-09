@@ -1,8 +1,11 @@
 import type { PageResponse } from '@/types/search'
 import type {
   ApplicationDetail,
+  ApplicationProgress,
   ApplicationSummary,
   CreateApplicationInput,
+  TaskRecord,
+  TaskStatus,
   TimelineRecord,
 } from '@/types/application'
 
@@ -30,6 +33,27 @@ export async function getApplication(
   id: string,
 ): Promise<ApplicationDetail> {
   const { data } = await api.get<ApplicationDetail>(`/applications/${id}`)
+  return data
+}
+
+export type EditableTaskStatus = Exclude<TaskStatus, 'OVERDUE'>
+
+export async function updateTaskStatus(
+  taskId: string,
+  status: EditableTaskStatus,
+): Promise<TaskRecord> {
+  const { data } = await api.patch<TaskRecord>(`/tasks/${taskId}/status`, {
+    status,
+  })
+  return data
+}
+
+export async function getApplicationProgress(
+  id: string,
+): Promise<ApplicationProgress> {
+  const { data } = await api.get<ApplicationProgress>(
+    `/applications/${id}/progress`,
+  )
   return data
 }
 

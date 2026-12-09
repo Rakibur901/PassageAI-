@@ -82,6 +82,18 @@ export interface ApplicationDetail {
   timeline: TimelineRecord | null
 }
 
+export interface ApplicationProgress {
+  applicationId: string
+  status: ApplicationStatus
+  progressPercent: number
+  taskCount: number
+  completedTaskCount: number
+  inProgressTaskCount: number
+  overdueTaskCount: number
+  nextTask: TaskRecord | null
+  tasks: TaskRecord[]
+}
+
 export interface CreateApplicationInput {
   universityId: string
   programId: string
