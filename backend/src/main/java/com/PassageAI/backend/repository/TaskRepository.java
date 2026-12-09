@@ -1,11 +1,14 @@
 package com.PassageAI.backend.repository;
 
 import com.PassageAI.backend.entity.Task;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<Task, UUID> {
 
@@ -14,4 +17,19 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     /** Ownership is part of the lookup, so another applicant's task is a 404. */
     @EntityGraph(attributePaths = {"application", "application.profile"})
     Optional<Task> findByIdAndApplicationProfileUserId(UUID id, UUID userId);
+
+    /**
+     * Unfinished tasks due on or before {@code dueBy}, with the owning user
+     * fetched in the same query so the reminder job avoids an N+1.
+     */
+    @Query("""
+            select t from Task t
+            join fetch t.application a
+            join fetch a.profile p
+            join fetch p.user
+            where t.status <> com.PassageAI.backend.entity.TaskStatus.DONE
+              and t.dueDate <= :dueBy
+            order by t.dueDate asc, t.title asc
+            """)
+    List<Task> findUnfinishedDueBy(@Param("dueBy") LocalDate dueBy);
 }

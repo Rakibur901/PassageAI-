@@ -113,10 +113,10 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] React `ApplicationTrackingPage` with progress bar and task list
 
 **F8 Automated Reminders**
-- [ ] Flyway `V6`: `reminders`
-- [ ] Scheduled job (`@Scheduled`) that finds due reminders and marks them sent
-- [ ] In-app reminders first, email later if time allows
-- [ ] React `ReminderPage` and a notification indicator in the navbar
+- [x] Flyway `V9`: `reminders`
+- [x] Scheduled job (`@Scheduled`) that finds due reminders and marks them sent
+- [x] In-app reminders first, email later if time allows
+- [x] React `ReminderPage` and a notification indicator in the navbar
 
 **F17 Appointment Management**
 - [ ] Flyway `V7`: `appointments`

@@ -12,6 +12,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { ReminderPage } from '@/pages/ReminderPage'
 import { ScholarshipPage } from '@/pages/ScholarshipPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { UniversityPage } from '@/pages/UniversityPage'
@@ -34,6 +35,7 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/tracking" element={<ApplicationTrackingPage />} />
+          <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/documents" element={<DocumentPage />} />
         </Route>
         <Route path="/careers" element={<CareerPage />} />
