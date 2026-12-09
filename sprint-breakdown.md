@@ -108,9 +108,9 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] React `TimelinePage` with tasks ordered by due date
 
 **F18 Application Progress Tracking**
-- [ ] Task status updates (to do, in progress, done)
-- [ ] Progress percentage and application status endpoint
-- [ ] React `ApplicationTrackingPage` with progress bar and task list
+- [x] Task status updates (to do, in progress, done)
+- [x] Progress percentage and application status endpoint
+- [x] React `ApplicationTrackingPage` with progress bar and task list
 
 **F8 Automated Reminders**
 - [ ] Flyway `V6`: `reminders`
