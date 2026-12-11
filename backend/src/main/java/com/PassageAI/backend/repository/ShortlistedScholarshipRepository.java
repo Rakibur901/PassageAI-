@@ -25,7 +25,7 @@ public interface ShortlistedScholarshipRepository
      */
     @Modifying
     @Query(value = """
-            insert into scholarship_shortlist (id, profile_id, scholarship_id)
+            insert into {h-schema}scholarship_shortlist (id, profile_id, scholarship_id)
             values (:id, :profileId, :scholarshipId)
             on conflict (profile_id, scholarship_id) do nothing
             """, nativeQuery = true)
