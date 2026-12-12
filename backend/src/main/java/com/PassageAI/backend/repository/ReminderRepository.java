@@ -14,11 +14,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ReminderRepository extends JpaRepository<Reminder, UUID> {
 
     /** Default list: everything except dismissed reminders. */
-    @EntityGraph(attributePaths = "task")
+    @EntityGraph(attributePaths = {"task", "appointment"})
     Page<Reminder> findByUserIdAndStatusNot(UUID userId, ReminderStatus status,
                                             Pageable pageable);
 
-    @EntityGraph(attributePaths = "task")
+    @EntityGraph(attributePaths = {"task", "appointment"})
     Page<Reminder> findByUserIdAndStatus(UUID userId, ReminderStatus status,
                                          Pageable pageable);
 
@@ -30,4 +30,7 @@ public interface ReminderRepository extends JpaRepository<Reminder, UUID> {
 
     /** Guards the scheduled creator against duplicates after a restart. */
     boolean existsByTaskIdAndRemindAt(UUID taskId, Instant remindAt);
+
+    /** One appointment reminder per appointment (F17), newest first. */
+    Optional<Reminder> findFirstByAppointmentIdOrderByCreatedAtDesc(UUID appointmentId);
 }

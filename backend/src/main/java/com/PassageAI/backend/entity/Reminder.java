@@ -13,7 +13,8 @@ import java.time.Instant;
 /**
  * One in-app reminder for an applicant (F8). The scheduled job creates a
  * pending reminder per upcoming task; another pass marks due reminders sent.
- * The optional appointment link arrives with F17.
+ * An appointment reminder (F17) has no task and points at the appointment
+ * instead.
  */
 @Entity
 @Table(name = "reminders")
@@ -26,6 +27,10 @@ public class Reminder extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "task_id")
     private Task task;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appointment_id")
+    private Appointment appointment;
 
     @Column(nullable = false, length = 500)
     private String message;
@@ -58,6 +63,25 @@ public class Reminder extends BaseEntity {
         this.status = ReminderStatus.PENDING;
     }
 
+    /** Reminder for an appointment (F17); it has no task. */
+    public Reminder(User user, Appointment appointment, String message,
+                    Instant remindAt, ReminderChannel channel) {
+        this.user = user;
+        this.appointment = appointment;
+        this.message = message;
+        this.remindAt = remindAt;
+        this.channel = channel;
+        this.status = ReminderStatus.PENDING;
+    }
+
+    /** Used when an appointment is rescheduled. */
+    public void reschedule(String message, Instant remindAt) {
+        this.message = message;
+        this.remindAt = remindAt;
+        this.status = ReminderStatus.PENDING;
+        this.sentAt = null;
+    }
+
     public void markSent() {
         this.status = ReminderStatus.SENT;
         this.sentAt = Instant.now();
@@ -73,6 +97,10 @@ public class Reminder extends BaseEntity {
 
     public Task getTask() {
         return task;
+    }
+
+    public Appointment getAppointment() {
+        return appointment;
     }
 
     public String getMessage() {

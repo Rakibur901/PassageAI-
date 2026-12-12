@@ -35,10 +35,17 @@ const trackingNavItem = {
   hideOnMobile: true,
 }
 
+const appointmentsNavItem = {
+  to: '/appointments',
+  label: 'Appointments',
+  hideOnMobile: true,
+}
+
 const applicantNavItems = [
   baseNavItems[0],
   timelineNavItem,
   trackingNavItem,
+  appointmentsNavItem,
   ...baseNavItems.slice(1),
   documentNavItem,
 ]

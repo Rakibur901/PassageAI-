@@ -5,6 +5,8 @@ export type ReminderStatus = 'PENDING' | 'SENT' | 'DISMISSED'
 export interface ReminderRecord {
   id: string
   taskId: string | null
+  /** Set when the reminder was created by an appointment (F17). */
+  appointmentId: string | null
   taskTitle: string | null
   message: string
   /** ISO instant at which the reminder becomes due. */
