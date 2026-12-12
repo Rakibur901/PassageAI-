@@ -50,6 +50,7 @@ PassageAI/
 ├── AGENTS.md
 ├── sprint-breakdown.md
 ├── class-info.md
+├── docs/                  runbooks — read database-migrations.md before schema work
 ├── backend/
 │   └── src/main/java/com/PassageAI/backend/
 │       ├── config/        CORS, security configuration
@@ -102,6 +103,8 @@ PassageAI/
 **Database**
 
 - Schema changes go in **new Flyway migrations** only. Never edit a migration that has been applied.
+- If Flyway reports a **checksum mismatch**, another rule was broken: an applied file changed. Do not edit it again and do not disable validation. Follow `docs/database-migrations.md`: `flyway repair` for the history, then a forward, idempotent migration if the real table is behind.
+- Check `docs/database-migrations.md` and the migration ledger in `sprint-breakdown.md` before adding a file; use the next free version.
 - `spring.jpa.hibernate.ddl-auto` is `validate`. Hibernate must never create or alter tables.
 - Foreign keys and unique constraints belong in the migration, not just in annotations.
 
@@ -150,7 +153,7 @@ PassageAI/
 ## 8. Current state and where to look
 
 - **Sprint 0 and Sprint 1 are done:** skeletons and auth, then F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals. Migrations `V1`–`V6` are applied.
-- **Sprint 2 is in progress:** F9 documents, F7 timeline, F18 progress tracking and F8 reminders are merged (`V7`–`V9`). Next is F17 appointments, then F10 document validation.
+- **Sprint 2 is in progress:** F9 documents, F7 timeline, F18 progress tracking and F8 reminders are merged (`V7`–`V9`, plus `V10` aligning `documents` with the committed V7). Next is F17 appointments (`V11`), then F10 document validation.
 - **AI service is not started:** `ai-service/` holds only `info.text`. It is built in Sprint 3 with F11 and F15.
 - Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
 - The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.

@@ -442,7 +442,7 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 └──────────────────────────────────────┘
 ```
 
-`Document` currently has **no** `application_id`: F9 stores documents per owner only. F10 (`DocumentValidationService.checkAgainstRequirements(application)`) needs that link, so the F10 migration must add a nullable `application_id` FK to `documents`.
+`Document` now has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7), but it is **not mapped** on the entity yet: F9 stores documents per owner only. F10 (`DocumentValidationService.checkAgainstRequirements(application)`) is the feature that will map it, and that is also where the foreign key to `applications` should be added if the team wants enforced integrity.
 
 ### Sprint 3 — Finance, visa and AI (F2, F11, F12, F13, F14, F15)
 
