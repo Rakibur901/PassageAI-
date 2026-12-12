@@ -12,9 +12,12 @@ target/
 # JavaScript
 node_modules/
 **/node_modules/
-frontend/dist/
-frontend/coverage/
-frontend/tsconfig.tsbuildinfo
+view/dist/
+view/coverage/
+view/tsconfig.tsbuildinfo
+
+# graphify knowledge-graph output
+graphify-out/
 
 # Python
 .venv/

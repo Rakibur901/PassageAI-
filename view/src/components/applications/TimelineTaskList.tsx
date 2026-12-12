@@ -6,7 +6,9 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 
+import type { EditableTaskStatus } from '@/api/applications'
 import { Badge } from '@/components/ui/badge'
+import { Select } from '@/components/ui/select'
 import {
   priorityLabel,
   priorityTone,
@@ -17,11 +19,24 @@ import {
 import { formatDate } from '@/lib/format'
 import type { TaskRecord } from '@/types/application'
 
+const EDITABLE_STATUSES: EditableTaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE']
+
+interface TimelineTaskListProps {
+  tasks: TaskRecord[]
+  /** When provided, each task renders a status control instead of a badge. */
+  onStatusChange?: (taskId: string, status: EditableTaskStatus) => void
+  updatingTaskId?: string | null
+}
+
+function editableStatus(task: TaskRecord): EditableTaskStatus {
+  return task.status === 'OVERDUE' ? 'TODO' : task.status
+}
+
 function TaskStatusIcon({ task }: { task: TaskRecord }) {
   if (task.status === 'DONE') {
     return <CheckCircleIcon className="text-success size-5" weight="fill" aria-hidden />
   }
-  if (task.status === 'OVERDUE') {
+  if (task.overdue || task.status === 'OVERDUE') {
     return <WarningCircleIcon className="text-destructive size-5" weight="fill" aria-hidden />
   }
   if (task.status === 'IN_PROGRESS') {
@@ -30,7 +45,11 @@ function TaskStatusIcon({ task }: { task: TaskRecord }) {
   return <CircleIcon className="text-muted-foreground size-5" aria-hidden />
 }
 
-export function TimelineTaskList({ tasks }: { tasks: TaskRecord[] }) {
+export function TimelineTaskList({
+  tasks,
+  onStatusChange,
+  updatingTaskId,
+}: TimelineTaskListProps) {
   return (
     <ol className="space-y-2">
       {tasks.map((task) => (
@@ -61,9 +80,32 @@ export function TimelineTaskList({ tasks }: { tasks: TaskRecord[] }) {
               <Badge tone={priorityTone(task.priority)}>
                 {priorityLabel(task.priority)}
               </Badge>
-              <Badge tone={taskStatusTone(task.status)}>
-                {taskStatusLabel(task.status)}
-              </Badge>
+              {onStatusChange ? (
+                <label className="flex items-center gap-2">
+                  <span className="sr-only">Status for {task.title}</span>
+                  <Select
+                    className="h-8 w-36"
+                    value={editableStatus(task)}
+                    disabled={updatingTaskId === task.id}
+                    onChange={(event) =>
+                      onStatusChange(
+                        task.id,
+                        event.target.value as EditableTaskStatus,
+                      )
+                    }
+                  >
+                    {EDITABLE_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {taskStatusLabel(status)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              ) : (
+                <Badge tone={taskStatusTone(task.status)}>
+                  {taskStatusLabel(task.status)}
+                </Badge>
+              )}
             </div>
           </div>
         </li>

@@ -9,8 +9,9 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * One generated task. {@code status} reports {@code OVERDUE} when the due date
- * has passed and the task is unfinished, so the client never does date maths.
+ * One generated task. {@code status} is the stored state and {@code overdue}
+ * reports that the due date passed while the task is unfinished, so the client
+ * never does date maths.
  */
 public record TaskResponse(
         UUID id,
@@ -32,7 +33,7 @@ public record TaskResponse(
                 task.getDescription(),
                 task.getDueDate(),
                 task.getPriority(),
-                overdue ? TaskStatus.OVERDUE : task.getStatus(),
+                task.getStatus(),
                 overdue,
                 task.getCompletedAt());
     }

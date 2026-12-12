@@ -1,6 +1,7 @@
 package com.PassageAI.backend.controller;
 
 import com.PassageAI.backend.dto.ApplicationDetailResponse;
+import com.PassageAI.backend.dto.ApplicationProgressResponse;
 import com.PassageAI.backend.dto.ApplicationSummaryResponse;
 import com.PassageAI.backend.dto.CreateApplicationRequest;
 import com.PassageAI.backend.dto.PageResponse;
@@ -58,6 +59,13 @@ public class ApplicationController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
         return applicationService.detail(principal.id(), id);
+    }
+
+    @GetMapping("/{id}/progress")
+    public ApplicationProgressResponse progress(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return applicationService.progress(principal.id(), id);
     }
 
     @GetMapping("/{id}/timeline")

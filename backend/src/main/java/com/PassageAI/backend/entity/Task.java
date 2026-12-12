@@ -74,10 +74,18 @@ public class Task extends BaseEntity {
         this.timeline = timeline;
     }
 
+    /**
+     * Moves a task between the stored statuses. {@code OVERDUE} is derived from
+     * the due date, never stored, so callers must not pass it.
+     */
+    public void changeStatus(TaskStatus status) {
+        this.status = status;
+        this.completedAt = status == TaskStatus.DONE ? Instant.now() : null;
+    }
+
     /** F18 uses this when the applicant marks a task complete. */
     public void markDone() {
-        this.status = TaskStatus.DONE;
-        this.completedAt = Instant.now();
+        changeStatus(TaskStatus.DONE);
     }
 
     public boolean isOverdue() {

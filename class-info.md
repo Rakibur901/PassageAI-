@@ -57,8 +57,8 @@ Program    1 ── * Application
 Application 1 ── 1 Timeline
 Timeline    ◆── * Task
 Application ◆── * Task
-Application 1 ── * Document
-Application 1 ── * Appointment
+Application 1 ── * Document        (planned: F10 adds documents.application_id)
+Application 1 ── * Appointment     (planned: F17)
 Task        1 ── * Reminder
 Appointment 1 ── * Reminder
 Application 1 ── 1 FinancialPlan
@@ -89,8 +89,8 @@ classDiagram
     Application "1" --> "1" Timeline
     Timeline "1" *-- "*" Task
     Application "1" *-- "*" Task
-    Application "1" --> "*" Document
-    Application "1" --> "*" Appointment
+    Application "1" --> "*" Document : planned F10
+    Application "1" --> "*" Appointment : planned F17
     Task "1" --> "*" Reminder
     Appointment "1" --> "*" Reminder
     Application "1" --> "1" FinancialPlan
@@ -101,12 +101,19 @@ classDiagram
     ReferenceSource "1" --> "*" VerificationRecord
 ```
 
-0 Auth and project skeleton Everything needs a logged-in user
-1 F1 Applicant Profile Management Almost every later feature reads the profile
-2 F21 Reference Data Management (moved up) Universities, occupations, scholarships and hospitals need data. Start with seed data and basic admin CRUD
-3 F4 Occupation Search Simplest search, sets the search/filter pattern
-4 F6 Scholarship Management CRUD on top of your reference data, and F13 needs it later
-5 F3 University Search and Comparison Reuses the search pattern and adds the comparison logic
+### Build order (Sprint 0 → Sprint 1)
+
+`sprint-breakdown.md` is the source of truth for order and status; this is the short version.
+
+| # | ID | Feature | Why this order |
+|---|---|---|---|
+| 0 | — | Auth and project skeleton | Everything needs a logged-in user |
+| 1 | F1 | Applicant Profile Management | Almost every later feature reads the profile |
+| 2 | F21 | Reference Data Management (moved up) | Universities, occupations, scholarships and hospitals need data. Start with seed data and basic admin CRUD |
+| 3 | F4 | Occupation Search | Simplest search, sets the search/filter pattern |
+| 4 | F3 | University Search and Comparison | Reuses the search pattern and adds comparison and eligibility |
+| 5 | F6 | Scholarship Management | CRUD on the reference data; F13 needs scholarship amounts later |
+| 6 | F5 | Hospital Department Search | Last of the reference-data search features |
 
 ## 4. Common base
 
@@ -171,16 +178,15 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ - educations: List<Education>        │
 │ - workExperiences: List<WorkExperience> │
 │ - languageTests: List<LanguageTest>  │
-│ - shortlistedUniversities: Set<University> │
-│ - shortlistedScholarships: Set<Scholarship> │
 ├──────────────────────────────────────┤
 │ + getCompletionPercent(): int        │
 │ + isComplete(): boolean              │
 │ + addEducation(e: Education)         │
+│ + removeEducation(e: Education)      │
 │ + addWorkExperience(w: WorkExperience) │
+│ + removeWorkExperience(w: WorkExperience) │
 │ + addLanguageTest(t: LanguageTest)   │
-│ + shortlist(u: University)           │
-│ + shortlist(s: Scholarship)          │
+│ + removeLanguageTest(t: LanguageTest) │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -218,7 +224,23 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ - testDate: LocalDate                │
 │ - expiryDate: LocalDate              │
 └──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ ShortlistedUniversity                │
+├──────────────────────────────────────┤
+│ - profile: ApplicantProfile          │
+│ - university: University             │
+└──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ ShortlistedScholarship               │
+├──────────────────────────────────────┤
+│ - profile: ApplicantProfile          │
+│ - scholarship: Scholarship           │
+└──────────────────────────────────────┘
 ```
+
+Shortlists are **not** fields on `ApplicantProfile` (an earlier draft had `Set<University>` there). They are two separate join entities, `ShortlistedUniversity` and `ShortlistedScholarship`, each holding a `(profile, university|scholarship)` pair with a unique constraint, managed by `ShortlistService` and `ScholarshipShortlistService`. The tables are `university_shortlist` and `scholarship_shortlist` (singular "shortlist"; renaming them would need a new migration and is not scheduled).
 
 ### Sprint 1 — Reference data (F21, F3, F4, F5, F6)
 
@@ -234,6 +256,7 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ - description: String                │
 │ - active: boolean                    │
 │ - programs: List<Program>            │
+│ - scholarships: List<Scholarship>    │
 ├──────────────────────────────────────┤
 │ + addProgram(p: Program)             │
 └──────────────────────────────────────┘
@@ -252,8 +275,6 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ - minLanguageScore: BigDecimal       │
 │ - intake: String                     │
 │ - applicationDeadline: LocalDate     │
-├──────────────────────────────────────┤
-│ + isEligible(p: ApplicantProfile): boolean │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -322,13 +343,15 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 └──────────────────────────────────────┘
 ```
 
+Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an `ApplicantProfile` (latest education GPA, best language score) with a `Program`'s `minGpa` / `minLanguageScore` and is used by `UniversityService` and the comparison endpoint.
+
 ### Sprint 2 — Application core (F7, F8, F9, F10, F17, F18)
 
 ```
 ┌──────────────────────────────────────┐
 │ Application                          │
 ├──────────────────────────────────────┤
-│ - applicant: ApplicantProfile        │
+│ - profile: ApplicantProfile          │
 │ - university: University             │
 │ - program: Program                   │
 │ - targetIntake: String               │
@@ -336,11 +359,10 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ - submittedAt: Instant               │
 │ - timeline: Timeline                 │
 │ - tasks: List<Task>                  │
-│ - documents: List<Document>          │
-│ - appointments: List<Appointment>    │
 ├──────────────────────────────────────┤
 │ + calculateProgress(): int           │
 │ + changeStatus(s: ApplicationStatus) │
+│ + getNextDueTask(): Optional<Task>   │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -392,7 +414,6 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ Document                             │
 ├──────────────────────────────────────┤
 │ - owner: User                        │
-│ - application: Application (optional)│
 │ - type: DocumentType                 │
 │ - fileName: String                   │
 │ - contentType: String                │
@@ -420,6 +441,8 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 │ + cancel()                           │
 └──────────────────────────────────────┘
 ```
+
+`Document` now has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7), but it is **not mapped** on the entity yet: F9 stores documents per owner only. F10 (`DocumentValidationService.checkAgainstRequirements(application)`) is the feature that will map it, and that is also where the foreign key to `applications` should be added if the team wants enforced integrity.
 
 ### Sprint 3 — Finance, visa and AI (F2, F11, F12, F13, F14, F15)
 
@@ -568,91 +591,129 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 
 ## 7. Controllers (endpoints are suggestions)
 
+### Built (matches the code)
+
 ```
-AuthController                      (done)
-  POST /api/auth/register           POST /api/auth/login        GET /api/users/me
+AuthController                     /api/auth
+  POST /register    POST /login
 
-ApplicantController                 (F1, F2)
-  GET/PUT /api/applicants/me
-  POST/PUT/DELETE /api/applicants/me/educations[/{id}]
-  POST/PUT/DELETE /api/applicants/me/work-experiences[/{id}]
-  POST/PUT/DELETE /api/applicants/me/language-tests[/{id}]
-  GET /api/applicants/me/readiness
+UserController                     /api/users
+  GET /me
 
-UniversityController                (F3)
-  GET /api/universities?country=&program=&maxTuition=
-  GET /api/universities/{id}       GET /api/universities/compare?ids=
-  GET/POST/DELETE /api/applicants/me/shortlist/universities[/{id}]
+HealthController                   /api
+  GET /health
 
-ScholarshipController               (F6)
-  GET /api/scholarships?...        GET /api/scholarships/{id}      GET /api/scholarships/compare?ids=
-  GET/POST/DELETE /api/applicants/me/shortlist/scholarships[/{id}]
+ApplicantController                /api/applicants            (F1; readiness is F2)
+  GET /me    PUT /me
+  POST /me/educations               PUT/DELETE /me/educations/{educationId}
+  POST /me/work-experiences         PUT/DELETE /me/work-experiences/{workExperienceId}
+  POST /me/language-tests           PUT/DELETE /me/language-tests/{languageTestId}
 
-CareerController                    (F4)
-  GET /api/occupations?skill=&qualification=     GET /api/occupations/{id}     GET /api/occupations/compare?ids=
+UniversityController               /api/universities          (F3)
+  GET ?country=&program=&maxTuition=   GET /filters   GET /{id}   GET /compare?ids=
 
-HealthcareController                (F5)
-  GET /api/hospitals?city=&department=     GET /api/hospitals/{id}     GET /api/departments/compare?ids=
+ShortlistController                /api/applicants/me/shortlist/universities   (F3)
+  GET    POST /{universityId}    DELETE /{universityId}
 
-ApplicationController               (F7, F8, F16-F20)
-  POST /api/applications           GET /api/applications/{id}
-  POST /api/applications/{id}/timeline        GET /api/applications/{id}/timeline
-  PATCH /api/tasks/{id}/status     GET /api/applications/{id}/progress
-  GET /api/reminders               PATCH /api/reminders/{id}/dismiss
-  CRUD /api/applications/{id}/appointments
-  GET /api/applications/{id}/readiness-review
-  GET/POST /api/applications/{id}/departure-plan        GET/POST /api/applications/{id}/arrival-plan
+ScholarshipController              /api/scholarships          (F6)
+  GET ?...   GET /filters   GET /{id}   GET /compare?ids=
 
-DocumentController                  (F9, F10, F11)
-  POST /api/documents (multipart)  GET /api/documents      GET /api/documents/{id}/download
-  PATCH /api/documents/{id}        DELETE /api/documents/{id}
-  POST /api/documents/{id}/validate           GET /api/applications/{id}/document-check
-  POST /api/generated-documents    GET /api/generated-documents/{id}
+ScholarshipShortlistController     /api/applicants/me/shortlist/scholarships   (F6)
+  GET    POST /{scholarshipId}    DELETE /{scholarshipId}
 
-FinancialController                 (F12, F13)
-  PUT/GET /api/applications/{id}/financial-plan
-  GET /api/applications/{id}/financial-plan/assessment
+CareerController                   /api/occupations           (F4)
+  GET ?skill=&qualification=   GET /filters   GET /{id}   GET /compare?ids=
 
-VisaController                      (F14, F15)
-  POST/GET /api/applications/{id}/visa-risk
-  POST /api/applications/{id}/interviews       POST /api/interviews/{id}/answer       POST /api/interviews/{id}/finish
+HealthcareController               /api/hospitals             (F5)
+  GET ?city=&department=   GET /filters   GET /hospitals/{id}   GET /departments/compare?ids=
 
-AdminController                     (F21-F24, ADMIN only)
-  CRUD /api/admin/{universities|programs|scholarships|occupations|hospitals|departments|visa-requirements}
-  GET /api/admin/stats
-  CRUD /api/admin/sources          POST /api/admin/sources/{id}/collect
-  GET/PATCH /api/admin/verifications
+AdminController                    /api/admin                 (F21, ADMIN only)
+  GET /stats
+  CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
+
+ApplicationController              /api/applications          (F7, F18)
+  GET    POST
+  GET /{id}   GET /{id}/progress
+  POST /{id}/timeline    GET /{id}/timeline
+
+TaskController                     /api/tasks                 (F18)
+  PATCH /{id}/status
+
+ReminderController                 /api/reminders             (F8)
+  GET    PATCH /{id}/dismiss
+
+DocumentController                 /api/documents             (F9; validation is F10)
+  POST (multipart)   GET   GET /{id}/download   PATCH /{id}   DELETE /{id}
+```
+
+### Planned (not built yet)
+
+```
+ApplicantController                GET /api/applicants/me/readiness                    (F2)
+
+ApplicationController              CRUD /api/applications/{id}/appointments            (F17)
+                                   GET /api/applications/{id}/readiness-review         (F16)
+                                   GET/POST /api/applications/{id}/departure-plan      (F19)
+                                   GET/POST /api/applications/{id}/arrival-plan        (F20)
+
+DocumentController                 POST /api/documents/{id}/validate                    (F10)
+                                   GET /api/applications/{id}/document-check           (F10)
+                                   POST/GET /api/generated-documents[/{id}]            (F11)
+
+FinancialController                PUT/GET /api/applications/{id}/financial-plan       (F12)
+                                   GET /api/applications/{id}/financial-plan/assessment (F13)
+
+VisaController                     POST/GET /api/applications/{id}/visa-risk           (F14)
+                                   POST /api/applications/{id}/interviews              (F15)
+                                   POST /api/interviews/{id}/answer|/finish            (F15)
+
+AdminController                    CRUD /api/admin/sources                             (F23)
+                                   POST /api/admin/sources/{id}/collect                (F23)
+                                   GET/PATCH /api/admin/verifications                  (F24)
 ```
 
 ## 8. Services
 
+### Built
+
 ```
 AuthService               register(), login()
-JwtService                generateToken(), validate(), extractClaims()
-ApplicantService          getProfile(), updateProfile(), manage education / work / language tests
-ReadinessService          calculateReadiness(profile) → ReadinessReport
-UniversityService         search(), compare(), shortlist(), checkEligibility()
-ScholarshipService        search(), compare(), shortlist()
+JwtService                generateToken(), validate(), extractClaims()   (security/)
+UserService               current user lookup
+HealthService             health check
+ApplicantService          getProfile(), updateProfile(), education / work / language test CRUD
+UniversityService         search(), compare()
+ScholarshipService        search(), compare()
+ShortlistService          list(), add(), remove() for the university shortlist
+ScholarshipShortlistService  list(), add(), remove() for the scholarship shortlist
 OccupationService         search(), compare()
 HospitalService           search(), compare()
-ApplicationService        createApplication(), changeStatus(), calculateProgress()
+EligibilityEvaluator      profile vs. a program's minGpa / minLanguageScore
+ApplicationService        createApplication(), list(), get(), progress, timeline
 TimelineService           generateTimeline(application)
 TaskService               updateStatus(), findOverdue()
-ReminderService           createReminder(), sendDueReminders()   (scheduled job)
-AppointmentService        schedule(), reschedule(), cancel()
-DocumentService           upload(), download(), delete(), listByApplication()
-DocumentValidationService validate(document), checkAgainstRequirements(application)
-FinancialService          estimate(), assessProofOfFunds()
-VisaRiskService           assess(application)
-ReadinessReviewService    buildReview(application)    (combines F2, F10, F13, F14, F18)
-PlanningService           generateDepartureTasks(), generateArrivalTasks()
-AiClientService           calls the Python AI service over REST
-DocumentGenerationService generate(profile, type)     → uses AiClientService
-InterviewService          start(), answer(), finish()  → uses AiClientService
-ReferenceDataService      admin CRUD for reference entities
-DataCollectionService     collectFromSources()         (scheduled job)
-VerificationService       verify(), markOutdated()
-UsageStatsService         buildStats()
+ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
+DocumentService           upload(), download(), list(), update(), delete()
+DocumentStorage           local disk storage outside the web root
+AdminReferenceService     admin CRUD for reference entities
+```
+
+### Planned
+
+```
+ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
+AppointmentService        schedule(), reschedule(), cancel()                          (F17)
+DocumentValidationService validate(document), checkAgainstRequirements(application)  (F10)
+FinancialService          estimate(), assessProofOfFunds()                            (F12, F13)
+VisaRiskService           assess(application)                                         (F14)
+ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
+PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
+AiClientService           calls the Python AI service over REST                        (F11)
+DocumentGenerationService generate(profile, type)   → uses AiClientService             (F11)
+InterviewService          start(), answer(), finish() → uses AiClientService            (F15)
+DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
+VerificationService       verify(), markOutdated()                                    (F24)
+UsageStatsService         buildStats()                                                 (F22)
 ```
 
 ## 9. Repositories (Spring Data JPA)
@@ -664,10 +725,11 @@ EducationRepository, WorkExperienceRepository, LanguageTestRepository
 UniversityRepository         search queries
 ProgramRepository, ScholarshipRepository, OccupationRepository
 HospitalRepository, DepartmentRepository, VisaRequirementRepository
-ApplicationRepository        findByApplicantId
-TimelineRepository, TaskRepository (findByApplicationId, findOverdue)
-ReminderRepository           findByStatusAndRemindAtBefore
-DocumentRepository           findByOwnerId, findByApplicationId
+ShortlistedUniversityRepository, ShortlistedScholarshipRepository   (shortlists)
+ApplicationRepository        findByProfileId, findByIdAndProfileId
+TimelineRepository, TaskRepository (findByApplicationId, findByIdAndApplicationProfileUserId, findUnfinishedDueBy)
+ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt
+DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
 AppointmentRepository
 FinancialPlanRepository, VisaRiskAssessmentRepository
 GeneratedDocumentRepository, InterviewSessionRepository

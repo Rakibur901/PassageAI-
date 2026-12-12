@@ -1,6 +1,7 @@
 package com.PassageAI.backend.service;
 
 import com.PassageAI.backend.dto.ApplicationDetailResponse;
+import com.PassageAI.backend.dto.ApplicationProgressResponse;
 import com.PassageAI.backend.dto.ApplicationSummaryResponse;
 import com.PassageAI.backend.dto.CreateApplicationRequest;
 import com.PassageAI.backend.dto.PageResponse;
@@ -84,6 +85,11 @@ public class ApplicationService {
     @Transactional(readOnly = true)
     public ApplicationDetailResponse detail(UUID userId, UUID applicationId) {
         return ApplicationDetailResponse.from(requireOwned(userId, applicationId));
+    }
+
+    @Transactional(readOnly = true)
+    public ApplicationProgressResponse progress(UUID userId, UUID applicationId) {
+        return ApplicationProgressResponse.from(requireOwned(userId, applicationId));
     }
 
     @Transactional

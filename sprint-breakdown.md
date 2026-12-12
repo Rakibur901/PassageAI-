@@ -12,6 +12,32 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 | 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
 | 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
+## Migration ledger
+
+Applied migrations live in `backend/src/main/resources/db/migration/` and must never be edited.
+
+| Version | Table(s) | Feature | Status |
+|---|---|---|---|
+| `V1` | `users` | Sprint 0 | applied |
+| `V2` | `applicant_profiles`, `educations`, `work_experiences`, `language_tests` | F1 | applied |
+| `V3` | reference data tables | F21 | applied |
+| `V4` | reference data seed | F21 | applied |
+| `V5` | `university_shortlist` | F3 | applied |
+| `V6` | `scholarship_shortlist` | F6 | applied |
+| `V7` | `documents` | F9 | applied |
+| `V8` | `applications`, `timelines`, `tasks` | F7 | applied |
+| `V9` | `reminders` | F8 | applied |
+| `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
+| `V11` | `appointments` | F17 | next |
+| `V12` | `financial_plans` | F12 | planned |
+| `V13` | `visa_risk_assessments` | F14 | planned |
+| `V14` | `generated_documents` | F11 | planned |
+| `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
+| `V16` | `reference_sources` | F23 | planned |
+| `V17` | `verification_records` | F24 | planned |
+
+**Next free number is `V11`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+
 ## Sprint 0 — Done
 
 - [x] Spring Boot backend running (Maven, PostgreSQL on Neon, `.env` config)
@@ -108,18 +134,18 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [x] React `TimelinePage` with tasks ordered by due date
 
 **F18 Application Progress Tracking**
-- [ ] Task status updates (to do, in progress, done)
-- [ ] Progress percentage and application status endpoint
-- [ ] React `ApplicationTrackingPage` with progress bar and task list
+- [x] Task status updates (to do, in progress, done)
+- [x] Progress percentage and application status endpoint
+- [x] React `ApplicationTrackingPage` with progress bar and task list
 
 **F8 Automated Reminders**
-- [ ] Flyway `V6`: `reminders`
-- [ ] Scheduled job (`@Scheduled`) that finds due reminders and marks them sent
-- [ ] In-app reminders first, email later if time allows
-- [ ] React `ReminderPage` and a notification indicator in the navbar
+- [x] Flyway `V9`: `reminders`
+- [x] Scheduled job (`@Scheduled`) that finds due reminders and marks them sent
+- [x] In-app reminders first, email later if time allows
+- [x] React `ReminderPage` and a notification indicator in the navbar
 
 **F17 Appointment Management**
-- [ ] Flyway `V7`: `appointments`
+- [ ] Flyway `V11`: `appointments`
 - [ ] Create, view, update, cancel endpoints
 - [ ] Auto-create a reminder when an appointment is created
 
@@ -154,7 +180,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 ### Tasks
 
 **F12 Relocation Cost Estimation**
-- [ ] Flyway `V8`: `financial_plans`
+- [ ] Flyway `V12`: `financial_plans`
 - [ ] Cost categories: tuition, accommodation, transportation, living, insurance, visa fees, other
 - [ ] Endpoint to create/update a plan, with total calculated server-side
 - [ ] React `FinancialPlanningPage` with editable cost lines and a total
@@ -170,18 +196,18 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [ ] React `ReadinessPage` with score and a missing-items checklist
 
 **F14 Visa Risk Assessment**
-- [ ] Flyway `V9`: `visa_risk_assessments`
+- [ ] Flyway `V13`: `visa_risk_assessments`
 - [ ] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
 - [ ] Risk level (low / medium / high) with recommendations
 
 **F11 AI Document Generation** (introduces the Python service)
 - [ ] Python service (FastAPI) with a document generation endpoint
 - [ ] Spring Boot calls it over REST with profile data; API keys stay in environment variables
-- [ ] Flyway `V10`: `generated_documents`; save each version
+- [ ] Flyway `V14`: `generated_documents`; save each version
 - [ ] React `DocumentGeneratorPage` with type selection, preview, edit, save
 
 **F15 Mock Visa Interview**
-- [ ] Flyway `V11`: `interview_sessions`, `interview_messages`
+- [ ] Flyway `V15`: `interview_sessions`, `interview_messages`
 - [ ] Python endpoints: next question and feedback on an answer
 - [ ] React `InterviewPage` as a chat-style session with final feedback
 
@@ -220,12 +246,12 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 - [ ] React pages reuse the task list component from F18
 
 **F23 Automated Information Collection**
-- [ ] Flyway `V12`: `reference_sources`
+- [ ] Flyway `V16`: `reference_sources`
 - [ ] `DataCollectionService` with a scheduled job fetching from configured sources
 - [ ] Updates go to a pending state for admin review instead of overwriting live data
 
 **F24 Information Source Verification**
-- [ ] Flyway `V13`: `verification_records`
+- [ ] Flyway `V17`: `verification_records`
 - [ ] Track source URL, last retrieved date, verification status, who verified
 - [ ] Admin screen to mark data verified or outdated
 

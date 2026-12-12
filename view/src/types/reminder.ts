@@ -1,0 +1,16 @@
+export type ReminderChannel = 'IN_APP' | 'EMAIL'
+
+export type ReminderStatus = 'PENDING' | 'SENT' | 'DISMISSED'
+
+export interface ReminderRecord {
+  id: string
+  taskId: string | null
+  taskTitle: string | null
+  message: string
+  /** ISO instant at which the reminder becomes due. */
+  remindAt: string
+  channel: ReminderChannel
+  status: ReminderStatus
+  sentAt: string | null
+  createdAt: string
+}
