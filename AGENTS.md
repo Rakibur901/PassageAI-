@@ -65,9 +65,12 @@ PassageAI/
 │   └── src/
 │       ├── api/           axios client + one file per backend area
 │       ├── context/       AuthContext
-│       ├── components/    reusable UI
+│       ├── hooks/         reusable React hooks
+│       ├── components/    reusable UI (grouped by feature, plus ui/)
+│       ├── lib/           small styling/utility helpers
 │       ├── pages/         one page per feature (ProfilePage, UniversityPage, ...)
-│       ├── routes/        ProtectedRoute, route table
+│       ├── routes/        ProtectedRoute, AdminRoute, ApplicantRoute
+│       ├── assets/        fonts and static assets
 │       └── types/         TypeScript types mirroring backend DTOs
 └── ai-service/
     ├── app/               FastAPI app, routers, schemas, services
@@ -130,7 +133,7 @@ PassageAI/
 - Auth state in `AuthContext`; protected pages wrapped in `ProtectedRoute`.
 - Every page handles **loading, error and empty** states.
 - No business rules in the UI. Calculations like scores, funding gaps and progress come from the backend.
-- Keep it minimal and fast: no heavy UI libraries unless asked. Make layouts responsive from the start.
+- Keep it minimal and fast. The approved styling stack is already set up in `view/`: Tailwind CSS v4, Radix UI primitives, `class-variance-authority`, `clsx` + `tailwind-merge`, Phosphor icons and Fontsource. Use those; don't add another UI framework or component library without asking. Make layouts responsive from the start.
 - Never put secrets in frontend code or `VITE_` variables.
 
 ## 7. AI service rules (Python)
@@ -146,8 +149,9 @@ PassageAI/
 
 ## 8. Current state and where to look
 
-- **Sprint 0 is done:** backend and frontend skeletons, `User` entity, `Role`, authentication, landing page.
-- **Sprint 1 is next:** F1 Applicant Profile first, then F21 Reference Data, F4, F3, F6, F5.
+- **Sprint 0 and Sprint 1 are done:** skeletons and auth, then F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals. Migrations `V1`–`V6` are applied.
+- **Sprint 2 is in progress:** F9 documents, F7 timeline, F18 progress tracking and F8 reminders are merged (`V7`–`V9`). Next is F17 appointments, then F10 document validation.
+- **AI service is not started:** `ai-service/` holds only `info.text`. It is built in Sprint 3 with F11 and F15.
 - Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
 - The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.
 
