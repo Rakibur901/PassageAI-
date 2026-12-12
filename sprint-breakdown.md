@@ -28,15 +28,15 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 | `V8` | `applications`, `timelines`, `tasks` | F7 | applied |
 | `V9` | `reminders` | F8 | applied |
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
-| `V11` | `appointments` | F17 | next |
-| `V12` | `financial_plans` | F12 | planned |
+| `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
+| `V12` | `financial_plans` | F12 | next |
 | `V13` | `visa_risk_assessments` | F14 | planned |
 | `V14` | `generated_documents` | F11 | planned |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
-**Next free number is `V11`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V12`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -145,9 +145,11 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 - [x] React `ReminderPage` and a notification indicator in the navbar
 
 **F17 Appointment Management**
-- [ ] Flyway `V11`: `appointments`
-- [ ] Create, view, update, cancel endpoints
-- [ ] Auto-create a reminder when an appointment is created
+- [x] Flyway `V11`: `appointments`, plus `reminders.appointment_id`
+- [x] Create, view, update, cancel endpoints
+- [x] Auto-create a reminder when an appointment is created
+- [x] Reminder moved on reschedule and dismissed on complete/cancel
+- [x] React `AppointmentPage` with scheduling, rescheduling and cancellation
 
 **F10 Document Validation**
 - [ ] Rule-based checks: file type, size, required types present, expiry date
@@ -158,7 +160,7 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 - [ ] Applicant uploads documents and sees what is missing
 - [ ] Creating an application generates a timeline with tasks
 - [ ] Completing tasks updates progress; a due task produces a reminder
-- [ ] Appointment can be booked and shows up with a reminder
+- [x] Appointment can be booked and shows up with a reminder
 
 **Risk:** this is the heaviest sprint in logic. If it runs long, move F10 into Sprint 3.
 

@@ -18,8 +18,7 @@ export function formatDate(value: string): string {
   })
 }
 
-/** File size in the largest sensible unit, e.g. `248 KB` or `3.4 MB`. */
-export function formatFileSize(bytes: number): string {
+/** File size in the largest sensible unit, e.g. `248 KB` or `3.4 MB`. */export function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`
   }
@@ -62,4 +61,31 @@ export function formatMoney(
   } catch {
     return `${currency} ${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
   }
+}
+
+/** Local date and time for an ISO instant, e.g. `Tue, 12 Jan 2027, 10:30`. */
+export function formatDateTime(instant: string): string {
+  return new Date(instant).toLocaleString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/**
+ * ISO instant → the `yyyy-mm-ddThh:mm` value a `datetime-local` input expects,
+ * in the browser's own timezone.
+ */
+export function toDateTimeInput(instant: string): string {
+  const date = new Date(instant)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** `datetime-local` input value → ISO instant for the backend. */
+export function fromDateTimeInput(value: string): string {
+  return new Date(value).toISOString()
 }

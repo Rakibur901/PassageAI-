@@ -58,7 +58,7 @@ Application 1 ── 1 Timeline
 Timeline    ◆── * Task
 Application ◆── * Task
 Application 1 ── * Document        (planned: F10 adds documents.application_id)
-Application 1 ── * Appointment     (planned: F17)
+Application 1 ── * Appointment     (F17)
 Task        1 ── * Reminder
 Appointment 1 ── * Reminder
 Application 1 ── 1 FinancialPlan
@@ -90,7 +90,7 @@ classDiagram
     Timeline "1" *-- "*" Task
     Application "1" *-- "*" Task
     Application "1" --> "*" Document : planned F10
-    Application "1" --> "*" Appointment : planned F17
+    Application "1" --> "*" Appointment : F17
     Task "1" --> "*" Reminder
     Appointment "1" --> "*" Reminder
     Application "1" --> "1" FinancialPlan
@@ -642,6 +642,10 @@ TaskController                     /api/tasks                 (F18)
 ReminderController                 /api/reminders             (F8)
   GET    PATCH /{id}/dismiss
 
+AppointmentController              /api/applications/{id}/appointments   (F17)
+  GET    POST
+  GET    PATCH /api/appointments/{id}    PATCH /api/appointments/{id}/status
+
 DocumentController                 /api/documents             (F9; validation is F10)
   POST (multipart)   GET   GET /{id}/download   PATCH /{id}   DELETE /{id}
 ```
@@ -651,8 +655,7 @@ DocumentController                 /api/documents             (F9; validation is
 ```
 ApplicantController                GET /api/applicants/me/readiness                    (F2)
 
-ApplicationController              CRUD /api/applications/{id}/appointments            (F17)
-                                   GET /api/applications/{id}/readiness-review         (F16)
+ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
 
@@ -693,6 +696,7 @@ ApplicationService        createApplication(), list(), get(), progress, timeline
 TimelineService           generateTimeline(application)
 TaskService               updateStatus(), findOverdue()
 ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
+AppointmentService        schedule(), update(), changeStatus()        (F17)
 DocumentService           upload(), download(), list(), update(), delete()
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
@@ -702,7 +706,6 @@ AdminReferenceService     admin CRUD for reference entities
 
 ```
 ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-AppointmentService        schedule(), reschedule(), cancel()                          (F17)
 DocumentValidationService validate(document), checkAgainstRequirements(application)  (F10)
 FinancialService          estimate(), assessProofOfFunds()                            (F12, F13)
 VisaRiskService           assess(application)                                         (F14)
@@ -728,9 +731,9 @@ HospitalRepository, DepartmentRepository, VisaRequirementRepository
 ShortlistedUniversityRepository, ShortlistedScholarshipRepository   (shortlists)
 ApplicationRepository        findByProfileId, findByIdAndProfileId
 TimelineRepository, TaskRepository (findByApplicationId, findByIdAndApplicationProfileUserId, findUnfinishedDueBy)
-ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt
+ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt, findFirstByAppointmentIdOrderByCreatedAtDesc
 DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
-AppointmentRepository
+AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
 FinancialPlanRepository, VisaRiskAssessmentRepository
 GeneratedDocumentRepository, InterviewSessionRepository
 ReferenceSourceRepository, VerificationRecordRepository

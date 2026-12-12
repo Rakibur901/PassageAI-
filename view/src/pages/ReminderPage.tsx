@@ -1,5 +1,6 @@
 import {
   BellIcon,
+  CalendarCheckIcon,
   CheckCircleIcon,
   ClockIcon,
   PaperPlaneTiltIcon,
@@ -203,6 +204,10 @@ export function ReminderPage() {
                         <Badge tone="neutral">
                           <PaperPlaneTiltIcon className="size-3.5" aria-hidden />
                           {reminder.channel === 'IN_APP' ? 'In app' : 'Email'}
+                        </Badge>
+                        <Badge tone="neutral">
+                          <CalendarCheckIcon className="size-3.5" aria-hidden />
+                          {reminder.appointmentId ? 'Appointment' : 'Task'}
                         </Badge>
                         <span className="caption-2 text-muted-foreground">
                           {reminder.status === 'SENT'
