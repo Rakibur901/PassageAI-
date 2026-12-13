@@ -41,6 +41,12 @@ const appointmentsNavItem = {
   hideOnMobile: true,
 }
 
+const documentCheckNavItem = {
+  to: '/document-check',
+  label: 'Document check',
+  hideOnMobile: true,
+}
+
 const applicantNavItems = [
   baseNavItems[0],
   timelineNavItem,
@@ -48,6 +54,7 @@ const applicantNavItems = [
   appointmentsNavItem,
   ...baseNavItems.slice(1),
   documentNavItem,
+  documentCheckNavItem,
 ]
 
 const adminNavItems = [
