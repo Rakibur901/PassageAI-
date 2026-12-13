@@ -206,9 +206,11 @@ export function LandingPage() {
           </p>
         </div>
 
-        <div className="mt-16 sm:mt-20">
-          <HeroPreview profileCompletion={profileCompletion} />
-        </div>
+        {isAuthenticated && profileCompletion !== null ? (
+          <div className="mt-16 sm:mt-20">
+            <HeroPreview profileCompletion={profileCompletion} />
+          </div>
+        ) : null}
       </section>
 
       {/* Tagline reveal */}
