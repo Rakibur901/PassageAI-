@@ -8,7 +8,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 |---|---|---|---|
 | 0 (done) | Project setup, User entity, authentication | — | — |
 | 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
-| 2 | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
+| 2 (done) | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
 | 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
 | 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
@@ -105,7 +105,7 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 
 ---
 
-## Sprint 2 — Documents, timeline and tracking
+## Sprint 2 — Done: documents, timeline and tracking
 
 **Goal:** an applicant uploads documents, gets a timeline, sees reminders and progress, and books appointments. This sprint introduces `Application`, `Timeline`, `Task` and `Document`.
 
@@ -160,11 +160,17 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 
 ### Definition of done (sprint demo)
 - [x] Applicant uploads documents and sees what is missing
-- [ ] Creating an application generates a timeline with tasks
-- [ ] Completing tasks updates progress; a due task produces a reminder
+- [x] Creating an application generates a timeline with tasks
+- [x] Completing tasks updates progress; a due task produces a reminder
 - [x] Appointment can be booked and shows up with a reminder
 
-**Risk:** this is the heaviest sprint in logic. If it runs long, move F10 into Sprint 3.
+**Verified end to end** against the running stack: creating an application
+returns a timeline with tasks; moving a task to done raises the completed count
+and progress percentage; a task inside the 7-day lookahead window gets an
+in-app reminder from the scheduled job; an appointment creates, moves and
+dismisses its reminder; the document check moves from missing to complete.
+
+**Risk (retrospective):** this was the heaviest sprint in logic. F10 shipped last and needed no migration, so the risk never had to be exercised.
 
 ---
 

@@ -57,7 +57,7 @@ Program    1 ── * Application
 Application 1 ── 1 Timeline
 Timeline    ◆── * Task
 Application ◆── * Task
-Application 1 ── * Document        (planned: F10 adds documents.application_id)
+Application 1 ── * Document        (per owner; documents.application_id is unused)
 Application 1 ── * Appointment     (F17)
 Task        1 ── * Reminder
 Appointment 1 ── * Reminder
@@ -89,7 +89,7 @@ classDiagram
     Application "1" --> "1" Timeline
     Timeline "1" *-- "*" Task
     Application "1" *-- "*" Task
-    Application "1" --> "*" Document : planned F10
+    Application "1" --> "*" Document : per owner, column unused
     Application "1" --> "*" Appointment : F17
     Task "1" --> "*" Reminder
     Appointment "1" --> "*" Reminder
@@ -157,7 +157,7 @@ All entities below extend `BaseEntity` unless noted. `User` was written before t
 
 The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`) plus `ApplicantProfile` instead, so there are no two overlapping identity tables.
 
-### Sprint 1 — Profile (F1)
+### Sprint 1 — Profile (F1) — done
 
 ```
 ┌──────────────────────────────────────┐
@@ -242,7 +242,7 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 
 Shortlists are **not** fields on `ApplicantProfile` (an earlier draft had `Set<University>` there). They are two separate join entities, `ShortlistedUniversity` and `ShortlistedScholarship`, each holding a `(profile, university|scholarship)` pair with a unique constraint, managed by `ShortlistService` and `ScholarshipShortlistService`. The tables are `university_shortlist` and `scholarship_shortlist` (singular "shortlist"; renaming them would need a new migration and is not scheduled).
 
-### Sprint 1 — Reference data (F21, F3, F4, F5, F6)
+### Sprint 1 — Reference data (F21, F3, F4, F5, F6) — done
 
 ```
 ┌──────────────────────────────────────┐
@@ -345,7 +345,7 @@ Shortlists are **not** fields on `ApplicantProfile` (an earlier draft had `Set<U
 
 Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an `ApplicantProfile` (latest education GPA, best language score) with a `Program`'s `minGpa` / `minLanguageScore` and is used by `UniversityService` and the comparison endpoint.
 
-### Sprint 2 — Application core (F7, F8, F9, F10, F17, F18)
+### Sprint 2 — Application core (F7, F8, F9, F10, F17, F18) — done
 
 ```
 ┌──────────────────────────────────────┐
