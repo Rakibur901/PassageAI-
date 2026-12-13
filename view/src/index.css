@@ -340,7 +340,29 @@
   }
 }
 
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @layer utilities {
+  /* Navigation drawer. Position and opacity only, on the one motion curve.
+     The reduced motion block below neutralises these like every other
+     animation. */
+  .drawer-panel {
+    animation: drawer-in 500ms var(--ease-brand);
+  }
+
+  .drawer-backdrop {
+    animation: fade-in 300ms var(--ease-brand);
+  }
+
   /* Scroll reveal for sections, transform and opacity only (SKILL.md B7).
      Content is visible by default. The hook adds `reveal-armed` only after it
      has confirmed the element is off screen, so an element is never left
