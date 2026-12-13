@@ -40,6 +40,11 @@ public class DocumentStorage {
         return key;
     }
 
+    /** Used by document validation (F10); never throws for a missing file. */
+    public boolean exists(String key) {
+        return Files.isRegularFile(resolve(key));
+    }
+
     public Resource load(String key) {
         Path path = resolve(key);
         if (!Files.isRegularFile(path)) {

@@ -1,5 +1,6 @@
 import type { PageResponse } from '@/types/search'
 import type {
+  DocumentCheck,
   DocumentRecord,
   DocumentType,
   UpdateDocumentInput,
@@ -58,4 +59,20 @@ export async function updateDocument(
 
 export async function deleteDocument(id: string): Promise<void> {
   await api.delete(`/documents/${id}`)
+}
+
+/** Runs the backend rules for one document and returns the stored result. */
+export async function validateDocument(id: string): Promise<DocumentRecord> {
+  const { data } = await api.post<DocumentRecord>(`/documents/${id}/validate`)
+  return data
+}
+
+/** The F10 checklist for one application; calculated by the backend. */
+export async function getDocumentCheck(
+  applicationId: string,
+): Promise<DocumentCheck> {
+  const { data } = await api.get<DocumentCheck>(
+    `/applications/${applicationId}/document-check`,
+  )
+  return data
 }

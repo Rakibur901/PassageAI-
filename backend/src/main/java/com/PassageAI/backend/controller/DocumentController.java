@@ -7,6 +7,7 @@ import com.PassageAI.backend.dto.UpdateDocumentRequest;
 import com.PassageAI.backend.entity.DocumentType;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.DocumentService;
+import com.PassageAI.backend.service.DocumentValidationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -44,9 +45,12 @@ import org.springframework.web.multipart.MultipartFile;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final DocumentValidationService validationService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentController(DocumentService documentService,
+                             DocumentValidationService validationService) {
         this.documentService = documentService;
+        this.validationService = validationService;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -89,6 +93,13 @@ public class DocumentController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateDocumentRequest request) {
         return documentService.update(principal.id(), id, request);
+    }
+
+    @PostMapping("/{id}/validate")
+    public DocumentResponse validate(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return validationService.validate(principal.id(), id);
     }
 
     @DeleteMapping("/{id}")

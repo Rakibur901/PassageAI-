@@ -152,12 +152,14 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 - [x] React `AppointmentPage` with scheduling, rescheduling and cancellation
 
 **F10 Document Validation**
-- [ ] Rule-based checks: file type, size, required types present, expiry date
-- [ ] Compare uploaded types against the `VisaRequirement` document list
-- [ ] Show validation status and notes on `DocumentValidationPage`
+- [x] Rule-based checks: file type, size, required types present, expiry date
+- [x] Compare uploaded types against the `VisaRequirement` document list
+- [x] Show validation status and notes on `DocumentValidationPage`
+- [x] `POST /api/documents/{id}/validate` persists the result; metadata edits reset it
+- [x] No migration needed — `documents.validation_*` and `visa_requirements` already existed
 
 ### Definition of done (sprint demo)
-- [ ] Applicant uploads documents and sees what is missing
+- [x] Applicant uploads documents and sees what is missing
 - [ ] Creating an application generates a timeline with tasks
 - [ ] Completing tasks updates progress; a due task produces a reminder
 - [x] Appointment can be booked and shows up with a reminder

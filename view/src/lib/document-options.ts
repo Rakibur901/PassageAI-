@@ -1,4 +1,8 @@
-import type { DocumentType, ValidationStatus } from '@/types/document'
+import type {
+  DocumentCheckStatus,
+  DocumentType,
+  ValidationStatus,
+} from '@/types/document'
 
 export const DOCUMENT_TYPE_OPTIONS: ReadonlyArray<{
   value: DocumentType
@@ -36,4 +40,15 @@ export const VALIDATION_STATUS_META: Record<
   VALID: { label: 'Valid', tone: 'success' },
   INVALID: { label: 'Invalid', tone: 'warning' },
   NEEDS_REVIEW: { label: 'Needs review', tone: 'warning' },
+}
+
+/** Overall application result shown on the F10 page. */
+export const DOCUMENT_CHECK_STATUS_META: Record<
+  DocumentCheckStatus,
+  { label: string; tone: 'brand' | 'neutral' | 'success' | 'warning' }
+> = {
+  COMPLETE: { label: 'All documents ready', tone: 'success' },
+  NEEDS_ATTENTION: { label: 'Needs attention', tone: 'warning' },
+  MISSING_DOCUMENTS: { label: 'Missing documents', tone: 'warning' },
+  NO_REQUIREMENTS: { label: 'No requirement on file', tone: 'neutral' },
 }

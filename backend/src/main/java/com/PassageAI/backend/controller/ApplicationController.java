@@ -4,10 +4,12 @@ import com.PassageAI.backend.dto.ApplicationDetailResponse;
 import com.PassageAI.backend.dto.ApplicationProgressResponse;
 import com.PassageAI.backend.dto.ApplicationSummaryResponse;
 import com.PassageAI.backend.dto.CreateApplicationRequest;
+import com.PassageAI.backend.dto.DocumentCheckResponse;
 import com.PassageAI.backend.dto.PageResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.ApplicationService;
+import com.PassageAI.backend.service.DocumentValidationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,9 +35,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final DocumentValidationService documentValidationService;
 
-    public ApplicationController(ApplicationService applicationService) {
+    public ApplicationController(ApplicationService applicationService,
+                                 DocumentValidationService documentValidationService) {
         this.applicationService = applicationService;
+        this.documentValidationService = documentValidationService;
     }
 
     @PostMapping
@@ -66,6 +71,17 @@ public class ApplicationController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
         return applicationService.progress(principal.id(), id);
+    }
+
+    /**
+     * F10 document checklist. The path belongs to the applications resource and
+     * the rule lives in the validation service; this method only maps HTTP.
+     */
+    @GetMapping("/{id}/document-check")
+    public DocumentCheckResponse documentCheck(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return documentValidationService.check(principal.id(), id);
     }
 
     @GetMapping("/{id}/timeline")

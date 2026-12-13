@@ -442,7 +442,7 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 └──────────────────────────────────────┘
 ```
 
-`Document` now has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7), but it is **not mapped** on the entity yet: F9 stores documents per owner only. F10 (`DocumentValidationService.checkAgainstRequirements(application)`) is the feature that will map it, and that is also where the foreign key to `applications` should be added if the team wants enforced integrity.
+`Document` has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7) that is **still not mapped** on the entity. F10 deliberately left it unused: documents are stored per owner, and the check answers "does this applicant have every required document", so mapping the column would force an upload contract change the sprint plan does not ask for. If the team later wants documents tied to one application, that is a new feature: map the field and add the foreign key in a migration.
 
 ### Sprint 3 — Finance, visa and AI (F2, F11, F12, F13, F14, F15)
 
@@ -631,10 +631,11 @@ AdminController                    /api/admin                 (F21, ADMIN only)
   GET /stats
   CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
 
-ApplicationController              /api/applications          (F7, F18)
+ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
   GET /{id}   GET /{id}/progress
   POST /{id}/timeline    GET /{id}/timeline
+  GET /{id}/document-check           (F10)
 
 TaskController                     /api/tasks                 (F18)
   PATCH /{id}/status
@@ -646,8 +647,9 @@ AppointmentController              /api/applications/{id}/appointments   (F17)
   GET    POST
   GET    PATCH /api/appointments/{id}    PATCH /api/appointments/{id}/status
 
-DocumentController                 /api/documents             (F9; validation is F10)
+DocumentController                 /api/documents             (F9, F10)
   POST (multipart)   GET   GET /{id}/download   PATCH /{id}   DELETE /{id}
+  POST /{id}/validate                (F10)
 ```
 
 ### Planned (not built yet)
@@ -659,9 +661,7 @@ ApplicationController              GET /api/applications/{id}/readiness-review  
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
 
-DocumentController                 POST /api/documents/{id}/validate                    (F10)
-                                   GET /api/applications/{id}/document-check           (F10)
-                                   POST/GET /api/generated-documents[/{id}]            (F11)
+DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
 
 FinancialController                PUT/GET /api/applications/{id}/financial-plan       (F12)
                                    GET /api/applications/{id}/financial-plan/assessment (F13)
@@ -698,6 +698,7 @@ TaskService               updateStatus(), findOverdue()
 ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
 AppointmentService        schedule(), update(), changeStatus()        (F17)
 DocumentService           upload(), download(), list(), update(), delete()
+DocumentValidationService validate(documentId), check(applicationId)  (F10)
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
 ```
@@ -706,7 +707,6 @@ AdminReferenceService     admin CRUD for reference entities
 
 ```
 ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-DocumentValidationService validate(document), checkAgainstRequirements(application)  (F10)
 FinancialService          estimate(), assessProofOfFunds()                            (F12, F13)
 VisaRiskService           assess(application)                                         (F14)
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
