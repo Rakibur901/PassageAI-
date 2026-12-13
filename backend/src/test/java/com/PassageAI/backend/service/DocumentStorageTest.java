@@ -26,11 +26,13 @@ class DocumentStorageTest {
         assertThat(key).endsWith(".txt");
         assertThat(tempDir.resolve(key)).exists();
         assertThat(storage.load(key).exists()).isTrue();
+        assertThat(storage.exists(key)).isTrue();
         assertThat(tempDir.resolve(key).getParent()).isEqualTo(tempDir.toAbsolutePath().normalize());
 
         storage.delete(key);
 
         assertThat(tempDir.resolve(key)).doesNotExist();
+        assertThat(storage.exists(key)).isFalse();
     }
 
     @Test

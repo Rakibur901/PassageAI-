@@ -62,7 +62,10 @@ public class Document extends BaseEntity {
         updateMetadata(fileName, type, expiryDate);
     }
 
-    /** Used by PATCH; {@code null} values keep the current value. */
+    /**
+     * Used by PATCH; {@code null} values keep the current value. Any change makes
+     * an earlier validation result stale, so it is reset to {@code NOT_VALIDATED}.
+     */
     public void updateMetadata(String fileName, DocumentType type, LocalDate expiryDate) {
         if (fileName != null) {
             this.fileName = fileName;
@@ -73,6 +76,8 @@ public class Document extends BaseEntity {
         if (expiryDate != null) {
             this.expiryDate = expiryDate;
         }
+        this.validationStatus = ValidationStatus.NOT_VALIDATED;
+        this.validationNotes = null;
     }
 
     /** Filled in by F10; kept on the entity so the status survives re-uploads. */
@@ -82,7 +87,12 @@ public class Document extends BaseEntity {
     }
 
     public boolean isExpired() {
-        return expiryDate != null && expiryDate.isBefore(LocalDate.now());
+        return isExpired(LocalDate.now());
+    }
+
+    /** Deterministic form used by validation, which injects a clock. */
+    public boolean isExpired(LocalDate today) {
+        return expiryDate != null && expiryDate.isBefore(today);
     }
 
     public User getOwner() {

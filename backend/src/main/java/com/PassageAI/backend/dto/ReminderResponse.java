@@ -7,10 +7,11 @@ import com.PassageAI.backend.entity.Task;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One of the caller's in-app reminders (F8). */
+/** One of the caller's in-app reminders (F8, appointments in F17). */
 public record ReminderResponse(
         UUID id,
         UUID taskId,
+        UUID appointmentId,
         String taskTitle,
         String message,
         Instant remindAt,
@@ -24,6 +25,7 @@ public record ReminderResponse(
         return new ReminderResponse(
                 reminder.getId(),
                 task == null ? null : task.getId(),
+                reminder.getAppointment() == null ? null : reminder.getAppointment().getId(),
                 task == null ? null : task.getTitle(),
                 reminder.getMessage(),
                 reminder.getRemindAt(),

@@ -10,25 +10,40 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 
 /**
- * Product mock for the hero. Built from the real tokens so it reads as the
- * actual workspace rather than a picture of one.
+ * Profile summary card for the landing hero. Only rendered for a signed-in
+ * visitor, with their real profile completion, so the public page never shows
+ * profile data.
  */
-export function HeroPreview() {
+export function HeroPreview({
+  profileCompletion,
+}: {
+  profileCompletion: number
+}) {
+  const completion = Math.min(100, Math.max(0, Math.round(profileCompletion)))
+  const state =
+    completion >= 80
+      ? { label: 'On track', tone: 'success' as const }
+      : completion > 0
+        ? { label: 'In progress', tone: 'brand' as const }
+        : { label: 'Just started', tone: 'neutral' as const }
+
   return (
     <div className="relative mx-auto w-full max-w-lg">
       <div className="bg-card rounded-2xl border border-border/80 p-6 shadow-[0_24px_60px_-30px_rgb(23_20_60/0.35)]">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <p className="title-4 text-muted-foreground">Profile completion</p>
-            <p className="heading-4 text-foreground tabular-nums">82%</p>
+            <p className="heading-4 text-foreground tabular-nums">
+              {completion}%
+            </p>
           </div>
-          <Badge tone="success">
+          <Badge tone={state.tone}>
             <CheckCircleIcon weight="fill" className="size-3.5" />
-            On track
+            {state.label}
           </Badge>
         </div>
 
-        <Progress value={82} className="mt-4" />
+        <Progress value={completion} className="mt-4" />
 
         <div className="hairline my-5" />
 

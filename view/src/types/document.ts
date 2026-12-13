@@ -16,6 +16,39 @@ export type ValidationStatus =
   | 'INVALID'
   | 'NEEDS_REVIEW'
 
+/** Overall answer of the backend document check (F10). */
+export type DocumentCheckStatus =
+  | 'COMPLETE'
+  | 'NEEDS_ATTENTION'
+  | 'MISSING_DOCUMENTS'
+  | 'NO_REQUIREMENTS'
+
+/** One required document type for an application. */
+export interface RequiredDocumentStatus {
+  type: DocumentType
+  satisfied: boolean
+  documentId: string | null
+  fileName: string | null
+  note: string
+}
+
+export interface DocumentCheck {
+  applicationId: string
+  universityName: string
+  programName: string
+  country: string | null
+  visaType: string | null
+  status: DocumentCheckStatus
+  summary: string
+  requiredCount: number
+  satisfiedCount: number
+  missingCount: number
+  invalidDocumentCount: number
+  unvalidatedDocumentCount: number
+  requirements: RequiredDocumentStatus[]
+  documents: DocumentRecord[]
+}
+
 export interface DocumentRecord {
   id: string
   type: DocumentType

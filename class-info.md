@@ -57,8 +57,8 @@ Program    1 ── * Application
 Application 1 ── 1 Timeline
 Timeline    ◆── * Task
 Application ◆── * Task
-Application 1 ── * Document        (planned: F10 adds documents.application_id)
-Application 1 ── * Appointment     (planned: F17)
+Application 1 ── * Document        (per owner; documents.application_id is unused)
+Application 1 ── * Appointment     (F17)
 Task        1 ── * Reminder
 Appointment 1 ── * Reminder
 Application 1 ── 1 FinancialPlan
@@ -89,8 +89,8 @@ classDiagram
     Application "1" --> "1" Timeline
     Timeline "1" *-- "*" Task
     Application "1" *-- "*" Task
-    Application "1" --> "*" Document : planned F10
-    Application "1" --> "*" Appointment : planned F17
+    Application "1" --> "*" Document : per owner, column unused
+    Application "1" --> "*" Appointment : F17
     Task "1" --> "*" Reminder
     Appointment "1" --> "*" Reminder
     Application "1" --> "1" FinancialPlan
@@ -157,7 +157,7 @@ All entities below extend `BaseEntity` unless noted. `User` was written before t
 
 The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`) plus `ApplicantProfile` instead, so there are no two overlapping identity tables.
 
-### Sprint 1 — Profile (F1)
+### Sprint 1 — Profile (F1) — done
 
 ```
 ┌──────────────────────────────────────┐
@@ -242,7 +242,7 @@ The requirements table lists an `Applicant` model. Use `User` (role `APPLICANT`)
 
 Shortlists are **not** fields on `ApplicantProfile` (an earlier draft had `Set<University>` there). They are two separate join entities, `ShortlistedUniversity` and `ShortlistedScholarship`, each holding a `(profile, university|scholarship)` pair with a unique constraint, managed by `ShortlistService` and `ScholarshipShortlistService`. The tables are `university_shortlist` and `scholarship_shortlist` (singular "shortlist"; renaming them would need a new migration and is not scheduled).
 
-### Sprint 1 — Reference data (F21, F3, F4, F5, F6)
+### Sprint 1 — Reference data (F21, F3, F4, F5, F6) — done
 
 ```
 ┌──────────────────────────────────────┐
@@ -345,7 +345,7 @@ Shortlists are **not** fields on `ApplicantProfile` (an earlier draft had `Set<U
 
 Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an `ApplicantProfile` (latest education GPA, best language score) with a `Program`'s `minGpa` / `minLanguageScore` and is used by `UniversityService` and the comparison endpoint.
 
-### Sprint 2 — Application core (F7, F8, F9, F10, F17, F18)
+### Sprint 2 — Application core (F7, F8, F9, F10, F17, F18) — done
 
 ```
 ┌──────────────────────────────────────┐
@@ -442,7 +442,7 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 └──────────────────────────────────────┘
 ```
 
-`Document` now has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7), but it is **not mapped** on the entity yet: F9 stores documents per owner only. F10 (`DocumentValidationService.checkAgainstRequirements(application)`) is the feature that will map it, and that is also where the foreign key to `applications` should be added if the team wants enforced integrity.
+`Document` has an `application_id UUID` column on the table (added by `V10__align_documents_with_v7.sql` to match the committed V7) that is **still not mapped** on the entity. F10 deliberately left it unused: documents are stored per owner, and the check answers "does this applicant have every required document", so mapping the column would force an upload contract change the sprint plan does not ask for. If the team later wants documents tied to one application, that is a new feature: map the field and add the foreign key in a migration.
 
 ### Sprint 3 — Finance, visa and AI (F2, F11, F12, F13, F14, F15)
 
@@ -631,10 +631,11 @@ AdminController                    /api/admin                 (F21, ADMIN only)
   GET /stats
   CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
 
-ApplicationController              /api/applications          (F7, F18)
+ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
   GET /{id}   GET /{id}/progress
   POST /{id}/timeline    GET /{id}/timeline
+  GET /{id}/document-check           (F10)
 
 TaskController                     /api/tasks                 (F18)
   PATCH /{id}/status
@@ -642,8 +643,13 @@ TaskController                     /api/tasks                 (F18)
 ReminderController                 /api/reminders             (F8)
   GET    PATCH /{id}/dismiss
 
-DocumentController                 /api/documents             (F9; validation is F10)
+AppointmentController              /api/applications/{id}/appointments   (F17)
+  GET    POST
+  GET    PATCH /api/appointments/{id}    PATCH /api/appointments/{id}/status
+
+DocumentController                 /api/documents             (F9, F10)
   POST (multipart)   GET   GET /{id}/download   PATCH /{id}   DELETE /{id}
+  POST /{id}/validate                (F10)
 ```
 
 ### Planned (not built yet)
@@ -651,14 +657,11 @@ DocumentController                 /api/documents             (F9; validation is
 ```
 ApplicantController                GET /api/applicants/me/readiness                    (F2)
 
-ApplicationController              CRUD /api/applications/{id}/appointments            (F17)
-                                   GET /api/applications/{id}/readiness-review         (F16)
+ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
 
-DocumentController                 POST /api/documents/{id}/validate                    (F10)
-                                   GET /api/applications/{id}/document-check           (F10)
-                                   POST/GET /api/generated-documents[/{id}]            (F11)
+DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
 
 FinancialController                PUT/GET /api/applications/{id}/financial-plan       (F12)
                                    GET /api/applications/{id}/financial-plan/assessment (F13)
@@ -693,7 +696,9 @@ ApplicationService        createApplication(), list(), get(), progress, timeline
 TimelineService           generateTimeline(application)
 TaskService               updateStatus(), findOverdue()
 ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
+AppointmentService        schedule(), update(), changeStatus()        (F17)
 DocumentService           upload(), download(), list(), update(), delete()
+DocumentValidationService validate(documentId), check(applicationId)  (F10)
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
 ```
@@ -702,8 +707,6 @@ AdminReferenceService     admin CRUD for reference entities
 
 ```
 ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-AppointmentService        schedule(), reschedule(), cancel()                          (F17)
-DocumentValidationService validate(document), checkAgainstRequirements(application)  (F10)
 FinancialService          estimate(), assessProofOfFunds()                            (F12, F13)
 VisaRiskService           assess(application)                                         (F14)
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
@@ -728,9 +731,9 @@ HospitalRepository, DepartmentRepository, VisaRequirementRepository
 ShortlistedUniversityRepository, ShortlistedScholarshipRepository   (shortlists)
 ApplicationRepository        findByProfileId, findByIdAndProfileId
 TimelineRepository, TaskRepository (findByApplicationId, findByIdAndApplicationProfileUserId, findUnfinishedDueBy)
-ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt
+ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt, findFirstByAppointmentIdOrderByCreatedAtDesc
 DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
-AppointmentRepository
+AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
 FinancialPlanRepository, VisaRiskAssessmentRepository
 GeneratedDocumentRepository, InterviewSessionRepository
 ReferenceSourceRepository, VerificationRecordRepository

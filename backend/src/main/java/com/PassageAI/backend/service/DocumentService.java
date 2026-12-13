@@ -35,8 +35,11 @@ public class DocumentService {
     /** 10 MB, matching the multipart limit in application.properties. */
     public static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
-    /** Declared type -> storage extension. Only these file types are accepted. */
-    private static final Map<String, String> ALLOWED_TYPES = Map.of(
+    /**
+     * Declared type -> storage extension. Only these file types are accepted.
+     * F10's validator reads the same map so the two never disagree.
+     */
+    static final Map<String, String> ALLOWED_TYPES = Map.of(
             "application/pdf", ".pdf",
             "image/jpeg", ".jpg",
             "image/png", ".png");

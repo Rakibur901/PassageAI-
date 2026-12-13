@@ -159,7 +159,7 @@ verified end to end, but the smoke test drove them with curl, not the UI.
 - [x] Seed data is enough to demo F3, F4, F5 and F6 without manual entry.
 - [x] `./mvnw test` (42 tests) and `npm run build` pass; the endpoints were
       exercised with curl (70 assertions).
-- [ ] Merged to `develop` on `feature/F21-reference-data`.
+- [x] Merged to `develop` on `feature/F21-reference-data` (Sprint 1 closed).
 
 ## Risks / watch-outs
 

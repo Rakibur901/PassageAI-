@@ -18,6 +18,7 @@ import com.PassageAI.backend.entity.Document;
 import com.PassageAI.backend.entity.DocumentType;
 import com.PassageAI.backend.entity.Role;
 import com.PassageAI.backend.entity.User;
+import com.PassageAI.backend.entity.ValidationStatus;
 import com.PassageAI.backend.exception.ApiException;
 import com.PassageAI.backend.exception.ResourceNotFoundException;
 import com.PassageAI.backend.repository.DocumentRepository;
@@ -270,6 +271,24 @@ class DocumentServiceTest {
         assertThat(response.fileName()).isEqualTo("resume.pdf");
         assertThat(response.type()).isEqualTo(DocumentType.SOP);
         assertThat(response.expiryDate()).isEqualTo(LocalDate.of(2031, 5, 1));
+    }
+
+    @Test
+    void updatingMetadataResetsAnEarlierValidationResult() {
+        UUID userId = UUID.randomUUID();
+        UUID documentId = UUID.randomUUID();
+        Document document = document(user(userId), DocumentType.CV, "cv.pdf", null);
+        document.markValidation(ValidationStatus.VALID, "PDF, 248 KB. All checks passed.");
+        when(documentRepository.findByIdAndOwnerId(documentId, userId))
+                .thenReturn(Optional.of(document));
+        when(documentRepository.save(document)).thenReturn(document);
+
+        DocumentResponse response = documentService.update(userId, documentId,
+                new UpdateDocumentRequest(null, null, LocalDate.of(2032, 1, 1)));
+
+        assertThat(response.validationStatus())
+                .isEqualTo(ValidationStatus.NOT_VALIDATED);
+        assertThat(response.validationNotes()).isNull();
     }
 
     @Test

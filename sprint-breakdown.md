@@ -8,7 +8,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 |---|---|---|---|
 | 0 (done) | Project setup, User entity, authentication | — | — |
 | 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
-| 2 | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
+| 2 (done) | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
 | 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
 | 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
@@ -28,15 +28,15 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 | `V8` | `applications`, `timelines`, `tasks` | F7 | applied |
 | `V9` | `reminders` | F8 | applied |
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
-| `V11` | `appointments` | F17 | next |
-| `V12` | `financial_plans` | F12 | planned |
+| `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
+| `V12` | `financial_plans` | F12 | next |
 | `V13` | `visa_risk_assessments` | F14 | planned |
 | `V14` | `generated_documents` | F11 | planned |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
-**Next free number is `V11`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V12`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -105,7 +105,7 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 
 ---
 
-## Sprint 2 — Documents, timeline and tracking
+## Sprint 2 — Done: documents, timeline and tracking
 
 **Goal:** an applicant uploads documents, gets a timeline, sees reminders and progress, and books appointments. This sprint introduces `Application`, `Timeline`, `Task` and `Document`.
 
@@ -145,22 +145,32 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 - [x] React `ReminderPage` and a notification indicator in the navbar
 
 **F17 Appointment Management**
-- [ ] Flyway `V11`: `appointments`
-- [ ] Create, view, update, cancel endpoints
-- [ ] Auto-create a reminder when an appointment is created
+- [x] Flyway `V11`: `appointments`, plus `reminders.appointment_id`
+- [x] Create, view, update, cancel endpoints
+- [x] Auto-create a reminder when an appointment is created
+- [x] Reminder moved on reschedule and dismissed on complete/cancel
+- [x] React `AppointmentPage` with scheduling, rescheduling and cancellation
 
 **F10 Document Validation**
-- [ ] Rule-based checks: file type, size, required types present, expiry date
-- [ ] Compare uploaded types against the `VisaRequirement` document list
-- [ ] Show validation status and notes on `DocumentValidationPage`
+- [x] Rule-based checks: file type, size, required types present, expiry date
+- [x] Compare uploaded types against the `VisaRequirement` document list
+- [x] Show validation status and notes on `DocumentValidationPage`
+- [x] `POST /api/documents/{id}/validate` persists the result; metadata edits reset it
+- [x] No migration needed — `documents.validation_*` and `visa_requirements` already existed
 
 ### Definition of done (sprint demo)
-- [ ] Applicant uploads documents and sees what is missing
-- [ ] Creating an application generates a timeline with tasks
-- [ ] Completing tasks updates progress; a due task produces a reminder
-- [ ] Appointment can be booked and shows up with a reminder
+- [x] Applicant uploads documents and sees what is missing
+- [x] Creating an application generates a timeline with tasks
+- [x] Completing tasks updates progress; a due task produces a reminder
+- [x] Appointment can be booked and shows up with a reminder
 
-**Risk:** this is the heaviest sprint in logic. If it runs long, move F10 into Sprint 3.
+**Verified end to end** against the running stack: creating an application
+returns a timeline with tasks; moving a task to done raises the completed count
+and progress percentage; a task inside the 7-day lookahead window gets an
+in-app reminder from the scheduled job; an appointment creates, moves and
+dismisses its reminder; the document check moves from missing to complete.
+
+**Risk (retrospective):** this was the heaviest sprint in logic. F10 shipped last and needed no migration, so the risk never had to be exercised.
 
 ---
 

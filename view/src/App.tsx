@@ -2,9 +2,11 @@ import { Route, Routes } from 'react-router-dom'
 
 import { AdminDashboard } from '@/pages/AdminDashboard'
 import { ApplicationTrackingPage } from '@/pages/ApplicationTrackingPage'
+import { AppointmentPage } from '@/pages/AppointmentPage'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DocumentPage } from '@/pages/DocumentPage'
+import { DocumentValidationPage } from '@/pages/DocumentValidationPage'
 import { HospitalPage } from '@/pages/HospitalPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
@@ -36,7 +38,9 @@ function App() {
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/tracking" element={<ApplicationTrackingPage />} />
           <Route path="/reminders" element={<ReminderPage />} />
+          <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />
+          <Route path="/document-check" element={<DocumentValidationPage />} />
         </Route>
         <Route path="/careers" element={<CareerPage />} />
         <Route path="/universities" element={<UniversityPage />} />

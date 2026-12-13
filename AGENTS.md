@@ -152,8 +152,8 @@ PassageAI/
 
 ## 8. Current state and where to look
 
-- **Sprint 0 and Sprint 1 are done:** skeletons and auth, then F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals. Migrations `V1`–`V6` are applied.
-- **Sprint 2 is in progress:** F9 documents, F7 timeline, F18 progress tracking and F8 reminders are merged (`V7`–`V9`, plus `V10` aligning `documents` with the committed V7). Next is F17 appointments (`V11`), then F10 document validation.
+- **Sprints 0–2 are done.** Sprint 0 and 1: skeletons, auth, F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals (`V1`–`V6`). Sprint 2: F9 documents, F7 timeline, F18 progress tracking, F8 reminders, F17 appointments and F10 document validation (`V7`–`V9`, `V10` aligning `documents` with the committed V7, `V11` appointments; F10 needed no migration).
+- **Sprint 3 is next:** F12 financial planning (`V12`) first, then F13 proof of funds, F2 readiness, F14 visa risk, F11 AI documents and F15 mock interviews.
 - **AI service is not started:** `ai-service/` holds only `info.text`. It is built in Sprint 3 with F11 and F15.
 - Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
 - The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.

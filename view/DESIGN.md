@@ -197,9 +197,26 @@ Reuse these instead of building a new one.
 | `Skeleton` | `ui/skeleton.tsx` | Shape it like the content |
 | `EmptyState` | `ui/empty-state.tsx` | Icon, title, description, action |
 | `Logo`, `PassageMark` | `brand/*` | Brand lockup and mark |
-| `AppHeader` | `layout/AppHeader.tsx` | Signed in navigation |
+| `AppHeader` | `layout/AppHeader.tsx` | Signed in top bar: menu trigger, logo, core links, reminder bell, account |
+| `AppSidebar` | `layout/AppSidebar.tsx` | Slide-over drawer with every destination; opened by `AppHeader` |
 | `SiteHeader`, `SiteFooter` | `marketing/*` | Public pages |
 | `Reveal`, `TaglineReveal` | `marketing/*` | Scroll motion |
+
+### App shell
+
+Signed in pages use one shell, `AppHeader` plus `AppSidebar`.
+
+- The **top bar** holds only the essentials: the menu trigger, the logo, four
+  core links (Applications, Documents, Universities, Scholarships), the
+  reminder bell, the avatar link to the profile, and log out. Everything else
+  belongs in the drawer.
+- The **drawer** opens over the page from the left and groups destinations into
+  Workspace, Explore and Account (Admin replaces Workspace for an admin). It
+  closes on Escape, on the backdrop, on the trigger and on picking a link.
+- On a phone the top bar keeps the trigger, logo, bell and avatar, and drops the
+  core links and the log out button. The drawer carries them instead.
+- The drawer uses `drawer-panel` and `drawer-backdrop` from `index.css`; do not
+  add a second slide animation.
 
 ---
 
