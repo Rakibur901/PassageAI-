@@ -12,23 +12,50 @@ import { Progress } from '@/components/ui/progress'
 /**
  * Product mock for the hero. Built from the real tokens so it reads as the
  * actual workspace rather than a picture of one.
+ *
+ * A percentage is only passed for signed-in visitors, with their real profile
+ * completion. The public landing page shows a neutral header instead, so it
+ * never pretends to display someone's profile.
  */
-export function HeroPreview() {
+export function HeroPreview({
+  profileCompletion,
+}: {
+  profileCompletion?: number | null
+}) {
+  const hasCompletion =
+    typeof profileCompletion === 'number' && Number.isFinite(profileCompletion)
+  const completion = hasCompletion
+    ? Math.min(100, Math.max(0, Math.round(profileCompletion)))
+    : 0
+
   return (
     <div className="relative mx-auto w-full max-w-lg">
       <div className="bg-card rounded-2xl border border-border/80 p-6 shadow-[0_24px_60px_-30px_rgb(23_20_60/0.35)]">
         <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <p className="title-4 text-muted-foreground">Profile completion</p>
-            <p className="heading-4 text-foreground tabular-nums">82%</p>
-          </div>
-          <Badge tone="success">
-            <CheckCircleIcon weight="fill" className="size-3.5" />
-            On track
-          </Badge>
+          {hasCompletion ? (
+            <div className="space-y-1">
+              <p className="title-4 text-muted-foreground">Profile completion</p>
+              <p className="heading-4 text-foreground tabular-nums">
+                {completion}%
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p className="title-4 text-muted-foreground">A calm workspace</p>
+              <p className="heading-5 text-foreground">Every step, one place</p>
+            </div>
+          )}
+          {hasCompletion ? (
+            <Badge tone="success">
+              <CheckCircleIcon weight="fill" className="size-3.5" />
+              On track
+            </Badge>
+          ) : (
+            <Badge tone="neutral">Preview</Badge>
+          )}
         </div>
 
-        <Progress value={82} className="mt-4" />
+        {hasCompletion ? <Progress value={completion} className="mt-4" /> : null}
 
         <div className="hairline my-5" />
 

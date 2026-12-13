@@ -11,8 +11,10 @@ import {
   SparkleIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { getMyProfile } from '@/api/applicants'
 import { HeroPreview } from '@/components/marketing/hero-preview'
 import { Reveal } from '@/components/marketing/reveal'
 import { SiteFooter } from '@/components/marketing/site-footer'
@@ -120,6 +122,35 @@ const faqs = [
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth()
+  const [profileCompletion, setProfileCompletion] = useState<number | null>(null)
+
+  /**
+   * The hero only shows a completion percentage to a signed-in visitor, and
+   * only the real one. The public page never fetches the profile.
+   */
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setProfileCompletion(null)
+      return
+    }
+
+    let active = true
+    getMyProfile()
+      .then((profile) => {
+        if (active) {
+          setProfileCompletion(profile.completionPercent)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setProfileCompletion(null)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated])
 
   return (
     <main id="top" className="bg-background">
@@ -176,7 +207,7 @@ export function LandingPage() {
         </div>
 
         <div className="mt-16 sm:mt-20">
-          <HeroPreview />
+          <HeroPreview profileCompletion={profileCompletion} />
         </div>
       </section>
 
