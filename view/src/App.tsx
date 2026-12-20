@@ -15,6 +15,7 @@ import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { ReadinessPage } from '@/pages/ReadinessPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ReminderPage } from '@/pages/ReminderPage'
 import { ScholarshipPage } from '@/pages/ScholarshipPage'
@@ -44,6 +45,7 @@ function App() {
             path="/financial-assessment"
             element={<FinancialAssessmentPage />}
           />
+          <Route path="/readiness" element={<ReadinessPage />} />
           <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />
