@@ -182,7 +182,7 @@ The check response, so the page needs one request:
 
 ## Phase 7 — Verification and documentation
 
-- `cd backend && ./mvnw test`
+- `./mvnw test` (from the repo root)
 - `cd view && npm run typecheck && npm run build`
 - Live check: upload a PDF as a passport with a future expiry, validate it, then
   read the application check for a UK/US application and confirm the checklist

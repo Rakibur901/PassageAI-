@@ -650,6 +650,10 @@ AppointmentController              /api/applications/{id}/appointments   (F17)
 DocumentController                 /api/documents             (F9, F10)
   POST (multipart)   GET   GET /{id}/download   PATCH /{id}   DELETE /{id}
   POST /{id}/validate                (F10)
+
+FinancialController                /api/applications/{id}/financial-plan   (F12, F13)
+  GET    PUT
+  GET /assessment                    (F13)
 ```
 
 ### Planned (not built yet)
@@ -662,9 +666,6 @@ ApplicationController              GET /api/applications/{id}/readiness-review  
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
 
 DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
-
-FinancialController                PUT/GET /api/applications/{id}/financial-plan       (F12)
-                                   GET /api/applications/{id}/financial-plan/assessment (F13)
 
 VisaController                     POST/GET /api/applications/{id}/visa-risk           (F14)
                                    POST /api/applications/{id}/interviews              (F15)
@@ -701,13 +702,13 @@ DocumentService           upload(), download(), list(), update(), delete()
 DocumentValidationService validate(documentId), check(applicationId)  (F10)
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
+FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
 ```
 
 ### Planned
 
 ```
 ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-FinancialService          estimate(), assessProofOfFunds()                            (F12, F13)
 VisaRiskService           assess(application)                                         (F14)
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
 PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
@@ -734,8 +735,8 @@ TimelineRepository, TaskRepository (findByApplicationId, findByIdAndApplicationP
 ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, findByStatusAndRemindAtLessThanEqual, existsByTaskIdAndRemindAt, findFirstByAppointmentIdOrderByCreatedAtDesc
 DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
 AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
-FinancialPlanRepository, VisaRiskAssessmentRepository
-GeneratedDocumentRepository, InterviewSessionRepository
+FinancialPlanRepository      findByApplicationId
+VisaRiskAssessmentRepository, GeneratedDocumentRepository, InterviewSessionRepository
 ReferenceSourceRepository, VerificationRecordRepository
 ```
 

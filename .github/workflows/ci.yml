@@ -52,7 +52,7 @@ jobs:
       REMINDER_SCHEDULING_ENABLED: "false"
     defaults:
       run:
-        working-directory: backend
+        working-directory: .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
