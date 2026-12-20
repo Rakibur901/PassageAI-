@@ -8,24 +8,25 @@ Passage AI is an AI-assisted platform that helps applicants plan studying abroad
 
 ## 2. Architecture
 
-The system is **three separately deployable parts**. It is _not_ a single pure-MVC application. MVC thinking applies to how the parts map, but the hard rule is the separation between the parts.
+The system is **three separately deployable parts** (view, backend, AI service). The backend is split into two Maven modules: `controller/` (the Spring Boot app) and `model/` (the persistence layer). It is _not_ a single pure-MVC application. MVC thinking applies to how the parts map, but the hard rule is the separation between the parts.
 
 ```
 ┌────────────────────┐   HTTPS/JSON    ┌──────────────────────────────┐   REST    ┌────────────────────┐
 │ Frontend  (View)   │ ──────────────► │ Backend (Spring Boot)        │ ────────► │ AI service         │
-│ React + TypeScript │ ◄────────────── │ Controller → Service →       │ ◄──────── │ Python (FastAPI)   │
-│ folder: view/      │                 │ Repository → Model (entity)  │           │ folder: ai-service/│
+│ React + TypeScript │ ◄────────────── │ controller/ → service →      │ ◄──────── │ Python (FastAPI)   │
+│ folder: view/      │                 │ model/ (repository → entity) │           │ folder: ai-service/│
 └────────────────────┘                 └──────────────┬───────────────┘           └────────────────────┘
                                                       │ JPA
                                                       ▼
                                               PostgreSQL (Neon)
 ```
 
-| Part       | Role                                                                                     | Folder        |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------- |
-| Frontend   | The **View**: pages, components, UI state. Talks only to the backend                     | `view/`       |
-| Backend    | **Controller + Service + Repository + Model**: all business logic, security, persistence | `backend/`    |
-| AI service | Stateless Python service for AI features (document generation, mock interview)           | `ai-service/` |
+| Part       | Role                                                                                       | Folder        |
+| ---------- | ------------------------------------------------------------------------------------------ | ------------- |
+| Frontend   | The **View**: pages, components, UI state. Talks only to the backend                       | `view/`       |
+| Controller | Spring Boot app: controllers, services, DTOs, security, config; business logic             | `controller/` |
+| Model      | Persistence layer: JPA entities, repositories and Flyway migrations                        | `model/`      |
+| AI service | Stateless Python service for AI features (document generation, mock interview)             | `ai-service/` |
 
 Repository root: `PassageAI/`.
 
@@ -38,7 +39,7 @@ Repository root: `PassageAI/`.
 
 ## 3. Tech stack
 
-- **Backend:** Java, Spring Boot 4.1.2, Maven (group `com.PassageAI`, artifact `backend`), Spring Web, Spring Data JPA, Spring Security with JWT, Bean Validation, Flyway, PostgreSQL (Neon). Runs on port 8080.
+- **Backend:** Java, Spring Boot 4.1.2, Maven multi-module (group `com.PassageAI`, modules `model` and `controller`), Spring Web, Spring Data JPA, Spring Security with JWT, Bean Validation, Flyway, PostgreSQL (Neon). Runs on port 8080.
 - **Frontend:** React + TypeScript (Vite), axios, react-router-dom. Minimal and fast. Runs on port 5173 in dev.
 - **AI service:** Python, FastAPI, Pydantic. Runs on its own port (e.g. 8000).
 - **Config:** secrets in `.env` files (never committed). Backend reads the database URL and credentials, `JWT_SECRET`, and the AI service URL from the environment.
@@ -51,17 +52,26 @@ PassageAI/
 ├── sprint-breakdown.md
 ├── class-info.md
 ├── docs/                  runbooks — read database-migrations.md before schema work
-├── backend/
+├── pom.xml                Maven parent; builds model then controller
+├── model/                 persistence module (no web, security or business logic)
+│   ├── pom.xml
+│   └── src/main/java/com/PassageAI/backend/
+│       ├── entity/        the Model: JPA entities and enums
+│       └── repository/    Spring Data JPA interfaces
+│   └── src/main/resources/db/migration/   Flyway: V1__..., V2__...
+│   └── src/test/java/com/PassageAI/backend/entity/
+├── controller/            Spring Boot app; depends on model
+│   ├── pom.xml
+│   ├── .env / .env.example
 │   └── src/main/java/com/PassageAI/backend/
 │       ├── config/        CORS, security configuration
 │       ├── controller/    REST endpoints only
 │       ├── service/       business logic
-│       ├── repository/    Spring Data JPA interfaces
-│       ├── entity/        the Model: JPA entities and enums
 │       ├── dto/           request/response records
 │       ├── security/      JwtService, JwtAuthFilter
 │       └── exception/     global error handling
-│   └── src/main/resources/db/migration/   Flyway: V1__..., V2__...
+│   └── src/main/resources/application.properties
+│   └── src/test/java/com/PassageAI/backend/{service,dto}/
 ├── view/
 │   └── src/
 │       ├── api/           axios client + one file per backend area
@@ -83,6 +93,8 @@ PassageAI/
 **Layering**
 
 - `controller` → `service` → `repository` → `entity`. A controller never calls a repository. A repository never contains business logic.
+- Maven modules: `controller/` may depend on `model/`; `model/` must never import web, service, security or DTO code.
+- Java packages stay under `com.PassageAI.backend.*` in both modules, so component, entity and repository scanning work across the two jars.
 - Controllers only: map HTTP to a service call, apply `@Valid`, return a DTO with the right status. No business logic.
 - Services hold the logic and are transactional where they write data.
 - Entities are **never returned from a controller**. Always map to a response DTO.
@@ -153,7 +165,7 @@ PassageAI/
 ## 8. Current state and where to look
 
 - **Sprints 0–2 are done.** Sprint 0 and 1: skeletons, auth, F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals (`V1`–`V6`). Sprint 2: F9 documents, F7 timeline, F18 progress tracking, F8 reminders, F17 appointments and F10 document validation (`V7`–`V9`, `V10` aligning `documents` with the committed V7, `V11` appointments; F10 needed no migration).
-- **Sprint 3 is next:** F12 financial planning (`V12`) first, then F13 proof of funds, F2 readiness, F14 visa risk, F11 AI documents and F15 mock interviews.
+- **Sprint 3 is in progress:** F12 financial planning (`V12`, `FinancialPlan`, `FinancialPlanningPage`) and F13 proof of funds (`FinancialService.assessProofOfFunds`, `FinancialAssessmentPage`; no new migration) are done. Next is F2 readiness, then F14 visa risk, F11 AI documents and F15 mock interviews.
 - **AI service is not started:** `ai-service/` holds only `info.text`. It is built in Sprint 3 with F11 and F15.
 - Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
 - The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.
@@ -161,8 +173,8 @@ PassageAI/
 ## 9. Commands (verify against the repo)
 
 ```
-Backend     cd backend && ./mvnw spring-boot:run      # http://localhost:8080
-            cd backend && ./mvnw test
+Backend     ./mvnw test                                # from repo root; runs model + controller tests
+            ./mvnw -pl controller -am spring-boot:run  # http://localhost:8080
 Frontend    cd view && npm install && npm run dev      # http://localhost:5173
             cd view && npm run build
 AI service  cd ai-service && uvicorn app.main:app --reload --port 8000

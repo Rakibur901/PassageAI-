@@ -9,6 +9,8 @@
 # Java / Maven
 target/
 **/target/
+.mvn/wrapper/maven-wrapper.jar
+**/.mvn/wrapper/maven-wrapper.jar
 # JavaScript
 node_modules/
 **/node_modules/

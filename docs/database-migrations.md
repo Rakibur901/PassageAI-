@@ -1,7 +1,7 @@
 # Database migrations — runbook
 
 Everything about schema changes for Passage AI. Read this **before** touching
-`backend/src/main/resources/db/migration/`.
+`model/src/main/resources/db/migration/`.
 
 Flyway owns the schema. Hibernate is only allowed to validate it
 (`spring.jpa.hibernate.ddl-auto=validate`). If the two disagree, the app refuses
@@ -29,7 +29,7 @@ to start — that is the safety net, not a bug.
 
 ## 2. Environment
 
-`backend/.env` (never committed) supplies the connection:
+`controller/.env` (never committed) supplies the connection:
 
 ```
 DB_URL=jdbc:postgresql://<host>/<db>?sslmode=require
@@ -37,19 +37,19 @@ DB_USERNAME=...
 DB_PASSWORD=...
 ```
 
-Spring Boot loads it through `spring.config.import=optional:file:.env[.properties]`,
-so commands must run **from `backend/`**.
-
-Flyway's Maven plugin does not read Spring config. Load the same values into its
-own environment variables:
+Flyway's Maven plugin does not read Spring config. Run `./mvnw -q -DskipTests install`
+from the repo root once (and again after changing `model/`) so the `model` jar is
+in your local Maven repository, then load the same values into Flyway's own
+environment variables:
 
 ```bash
-cd backend
+cd controller
 set -a; . ./.env; set +a
 export FLYWAY_URL="$DB_URL" FLYWAY_USER="$DB_USERNAME" FLYWAY_PASSWORD="$DB_PASSWORD"
 ```
 
-The plugin version must match `flyway-core`. Find the current one with:
+The plugin version must match `flyway-core`. Find the current one from the repo
+root with:
 
 ```bash
 ./mvnw -q dependency:tree -Dincludes=org.flywaydb:flyway-core
@@ -63,17 +63,19 @@ Use that version in every `flyway:` command below (currently `12.4.0`).
 
 ```bash
 # what is applied / pending / failed
-./mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:info
+../mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:info
 
 # apply pending migrations without starting the app
-./mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:migrate
+../mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:migrate
 
 # rewrite recorded checksums after an accidental edit (history only, no tables)
-./mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:repair
+../mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:repair
 ```
 
-Normal development does **not** need any of this — `./mvnw spring-boot:run`
-applies pending migrations on startup.
+Normal development does **not** need any of this — from the repo root,
+`./mvnw -pl controller -am spring-boot:run` applies pending migrations on startup.
+Spring Boot loads `controller/.env` through
+`spring.config.import=optional:file:.env[.properties]`.
 
 Verify with plain SQL when you want to see the truth:
 
@@ -89,7 +91,7 @@ PGPASSWORD="$DB_PASSWORD" psql "$URL" -U "$DB_USERNAME" -c \
 ## 4. Adding a migration
 
 1. Check the folder and the ledger in `sprint-breakdown.md`; take the next free
-   number. As of this writing that is **`V12`**.
+   number. As of this writing that is **`V13`**.
 2. Name it `V<number>__<snake_case_description>.sql`.
 3. Write plain PostgreSQL. No `IF EXISTS` needed on a fresh schema, but
    idempotent guards (`ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
@@ -142,10 +144,10 @@ hide it.
 `repair` only updates `flyway_schema_history`. It does **not** change tables.
 
 ```bash
-cd backend
+cd controller
 set -a; . ./.env; set +a
 export FLYWAY_URL="$DB_URL" FLYWAY_USER="$DB_USERNAME" FLYWAY_PASSWORD="$DB_PASSWORD"
-./mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:repair
+../mvnw -q org.flywaydb:flyway-maven-plugin:12.4.0:repair
 ```
 
 ### Step 3 — compare the real table with the file
@@ -201,8 +203,8 @@ post the version number and the two checksums, and let everyone repair.
 
 ```bash
 git clone <repo> && cd PassageAI
-cp backend/.env.example backend/.env      # then fill in DB_* and JWT_SECRET
-cd backend && ./mvnw spring-boot:run      # Flyway replays V1..Vn
+cp controller/.env.example controller/.env   # then fill in DB_* and JWT_SECRET
+./mvnw -pl controller -am spring-boot:run     # Flyway replays V1..Vn
 ```
 
 If the database already has history from someone else, run `flyway:info` first

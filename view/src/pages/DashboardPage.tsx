@@ -2,6 +2,7 @@ import {
   ArrowRightIcon,
   BellIcon,
   BriefcaseIcon,
+  CalculatorIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
   CheckCircleIcon,
@@ -10,6 +11,7 @@ import {
   GraduationCapIcon,
   HospitalIcon,
   ListChecksIcon,
+  PiggyBankIcon,
   ShieldCheckIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
@@ -61,6 +63,18 @@ const tools = [
     icon: ChartLineUpIcon,
     title: 'Timeline',
     description: 'Every deadline and task, in the order you will meet them.',
+  },
+  {
+    to: '/financial-plan',
+    icon: CalculatorIcon,
+    title: 'Financial plan',
+    description: 'Estimate tuition, living and relocation costs per application.',
+  },
+  {
+    to: '/financial-assessment',
+    icon: PiggyBankIcon,
+    title: 'Proof of funds',
+    description: 'Check your funding against the plan and visa minimum.',
   },
   {
     to: '/tracking',

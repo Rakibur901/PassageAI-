@@ -229,7 +229,7 @@ Layout follows `DESIGN.md` and the existing pages (no loose values, tokens and
 
 ## Phase 7 — Verification and documentation
 
-- `cd backend && ./mvnw test`
+- `./mvnw test` (from the repo root)
 - `cd view && npm run typecheck && npm run lint && npm run build`
 - Live smoke test: login as an applicant, create an application, schedule an
   appointment, list it, reschedule it, cancel it — confirm the reminder appears

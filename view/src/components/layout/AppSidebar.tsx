@@ -1,6 +1,7 @@
 import {
   BellIcon,
   BriefcaseIcon,
+  CalculatorIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
   CheckCircleIcon,
@@ -10,6 +11,7 @@ import {
   HospitalIcon,
   HouseIcon,
   ListChecksIcon,
+  PiggyBankIcon,
   ShieldCheckIcon,
   SignOutIcon,
   UserCircleIcon,
@@ -32,6 +34,8 @@ interface MenuItem {
 const workspaceItems: MenuItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: HouseIcon },
   { to: '/tracking', label: 'Applications', icon: ListChecksIcon },
+  { to: '/financial-plan', label: 'Financial plan', icon: CalculatorIcon },
+  { to: '/financial-assessment', label: 'Proof of funds', icon: PiggyBankIcon },
   { to: '/timeline', label: 'Timeline', icon: ChartLineUpIcon },
   { to: '/documents', label: 'Documents', icon: FilesIcon },
   { to: '/document-check', label: 'Document check', icon: CheckCircleIcon },

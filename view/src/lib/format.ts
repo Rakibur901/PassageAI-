@@ -63,6 +63,32 @@ export function formatMoney(
   }
 }
 
+/** Money with cents, used where estimates need exact decimal amounts. */
+export function formatMoneyPrecise(
+  amount: number | null,
+  currency: string | null,
+): string {
+  if (amount === null) {
+    return 'Not reported'
+  }
+  const options: Intl.NumberFormatOptions = {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }
+  if (!currency) {
+    return amount.toLocaleString(undefined, options)
+  }
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      ...options,
+    }).format(amount)
+  } catch {
+    return `${currency} ${amount.toLocaleString(undefined, options)}`
+  }
+}
+
 /** Local date and time for an ISO instant, e.g. `Tue, 12 Jan 2027, 10:30`. */
 export function formatDateTime(instant: string): string {
   return new Date(instant).toLocaleString(undefined, {

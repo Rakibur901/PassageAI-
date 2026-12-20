@@ -14,7 +14,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 
 ## Migration ledger
 
-Applied migrations live in `backend/src/main/resources/db/migration/` and must never be edited.
+Applied migrations live in `model/src/main/resources/db/migration/` and must never be edited.
 
 | Version | Table(s) | Feature | Status |
 |---|---|---|---|
@@ -29,14 +29,14 @@ Applied migrations live in `backend/src/main/resources/db/migration/` and must n
 | `V9` | `reminders` | F8 | applied |
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
 | `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
-| `V12` | `financial_plans` | F12 | next |
+| `V12` | `financial_plans` | F12 | applied |
 | `V13` | `visa_risk_assessments` | F14 | planned |
 | `V14` | `generated_documents` | F11 | planned |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
-**Next free number is `V12`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V13`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -189,16 +189,16 @@ dismisses its reminder; the document check moves from missing to complete.
 
 ### Tasks
 
-**F12 Relocation Cost Estimation**
-- [ ] Flyway `V12`: `financial_plans`
-- [ ] Cost categories: tuition, accommodation, transportation, living, insurance, visa fees, other
-- [ ] Endpoint to create/update a plan, with total calculated server-side
-- [ ] React `FinancialPlanningPage` with editable cost lines and a total
+**F12 Relocation Cost Estimation** — done. `PUT/GET /api/applications/{id}/financial-plan` returns a persisted plan or a non-persisted draft prefilled from the programme; the backend calculates the total and funding gap; the page follows `view/DESIGN.md` and handles loading, error, empty and save states.
+- [x] Flyway `V12`: `financial_plans`
+- [x] Cost categories: tuition, accommodation, transportation, living, insurance, visa fees, other
+- [x] Endpoint to create/update a plan, with total calculated server-side
+- [x] React `FinancialPlanningPage` with editable cost lines and a total
 
-**F13 Proof of Funds Assessment**
-- [ ] Enter available funds and scholarship amounts
-- [ ] Compare against the plan total and the `VisaRequirement` minimum funds
-- [ ] Return the funding gap and a pass/fail result
+**F13 Proof of Funds Assessment** — done. `GET /api/applications/{id}/financial-plan/assessment` compares available funds and scholarships with the plan total and the destination `VisaRequirement` minimum (no migration needed); `FinancialAssessmentPage` shows the gaps, visa check and pass/fail verdict and saves funding through the F12 endpoint.
+- [x] Enter available funds and scholarship amounts
+- [x] Compare against the plan total and the `VisaRequirement` minimum funds
+- [x] Return the funding gap and a pass/fail result
 
 **F2 Readiness Assessment**
 - [ ] `ReadinessService` computes a score from profile completeness, documents, language test, funds
