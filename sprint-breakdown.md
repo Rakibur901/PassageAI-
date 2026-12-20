@@ -200,10 +200,10 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Compare against the plan total and the `VisaRequirement` minimum funds
 - [x] Return the funding gap and a pass/fail result
 
-**F2 Readiness Assessment**
-- [ ] `ReadinessService` computes a score from profile completeness, documents, language test, funds
-- [ ] Return the score plus a list of missing items
-- [ ] React `ReadinessPage` with score and a missing-items checklist
+**F2 Readiness Assessment** — done. `GET /api/applicants/me/readiness` calculates a 0–100 score from profile completeness (40), required documents (25), a current language test (15) and the latest application's saved proof of funds result (20), and returns actionable missing items plus the per-block breakdown. `ReadinessPage` shows the score, breakdown tiles and checklist; no migration was needed.
+- [x] `ReadinessService` computes a score from profile completeness, documents, language test, funds
+- [x] Return the score plus a list of missing items
+- [x] React `ReadinessPage` with score and a missing-items checklist
 
 **F14 Visa Risk Assessment**
 - [ ] Flyway `V13`: `visa_risk_assessments`

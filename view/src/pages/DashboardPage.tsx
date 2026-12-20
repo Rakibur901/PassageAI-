@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   CurrencyCircleDollarIcon,
   FilesIcon,
+  GaugeIcon,
   GraduationCapIcon,
   HospitalIcon,
   ListChecksIcon,
@@ -75,6 +76,12 @@ const tools = [
     icon: PiggyBankIcon,
     title: 'Proof of funds',
     description: 'Check your funding against the plan and visa minimum.',
+  },
+  {
+    to: '/readiness',
+    icon: GaugeIcon,
+    title: 'Readiness',
+    description: 'See your score and the steps still missing.',
   },
   {
     to: '/tracking',
