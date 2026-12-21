@@ -14,6 +14,7 @@ import {
   ListChecksIcon,
   PiggyBankIcon,
   ShieldCheckIcon,
+  ShieldWarningIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -82,6 +83,12 @@ const tools = [
     icon: GaugeIcon,
     title: 'Readiness',
     description: 'See your score and the steps still missing.',
+  },
+  {
+    to: '/visa-risk',
+    icon: ShieldWarningIcon,
+    title: 'Visa risk',
+    description: 'Run a rule-based check and see what needs attention.',
   },
   {
     to: '/tracking',

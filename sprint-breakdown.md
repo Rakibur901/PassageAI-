@@ -30,7 +30,7 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
 | `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
 | `V12` | `financial_plans` | F12 | applied |
-| `V13` | `visa_risk_assessments` | F14 | planned |
+| `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | in repo, auto-applies on next start |
 | `V14` | `generated_documents` | F11 | planned |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
 | `V16` | `reference_sources` | F23 | planned |
@@ -205,10 +205,10 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Return the score plus a list of missing items
 - [x] React `ReadinessPage` with score and a missing-items checklist
 
-**F14 Visa Risk Assessment**
-- [ ] Flyway `V13`: `visa_risk_assessments`
-- [ ] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
-- [ ] Risk level (low / medium / high) with recommendations
+**F14 Visa Risk Assessment** — done. `POST /api/applications/{id}/visa-risk` runs the rules and saves a new row; `GET` returns the latest saved result or 404 before the first run. The score covers funds, documents, study gap, ties and language, with per-factor severity and recommendations; `VisaRiskPage` runs the check and shows the latest result with loading, error and empty states.
+- [x] Flyway `V13`: `visa_risk_assessments`, `visa_risk_assessment_factors`
+- [x] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
+- [x] Risk level (low / medium / high) with recommendations
 
 **F11 AI Document Generation** (introduces the Python service)
 - [ ] Python service (FastAPI) with a document generation endpoint
