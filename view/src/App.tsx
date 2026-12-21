@@ -21,6 +21,7 @@ import { ReminderPage } from '@/pages/ReminderPage'
 import { ScholarshipPage } from '@/pages/ScholarshipPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { UniversityPage } from '@/pages/UniversityPage'
+import { VisaRiskPage } from '@/pages/VisaRiskPage'
 import { AdminRoute } from '@/routes/AdminRoute'
 import { ApplicantRoute } from '@/routes/ApplicantRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
@@ -46,6 +47,7 @@ function App() {
             element={<FinancialAssessmentPage />}
           />
           <Route path="/readiness" element={<ReadinessPage />} />
+          <Route path="/visa-risk" element={<VisaRiskPage />} />
           <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />
