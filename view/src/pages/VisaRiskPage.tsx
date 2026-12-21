@@ -499,20 +499,6 @@ export function VisaRiskPage() {
                       : ''}
                   </p>
                 </div>
-                {!assessment && !dataLoading && !dataError ? (
-                  <Button onClick={handleRun} disabled={running}>
-                    {running ? (
-                      <ArrowClockwiseIcon
-                        weight="bold"
-                        className="size-4 animate-spin"
-                        aria-hidden
-                      />
-                    ) : (
-                      <PlayIcon weight="fill" className="size-4" aria-hidden />
-                    )}
-                    {running ? 'Running…' : 'Run assessment'}
-                  </Button>
-                ) : null}
               </div>
 
               {dataError ? (
