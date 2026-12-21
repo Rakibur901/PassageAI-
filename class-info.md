@@ -603,8 +603,9 @@ UserController                     /api/users
 HealthController                   /api
   GET /health
 
-ApplicantController                /api/applicants            (F1; readiness is F2)
+ApplicantController                /api/applicants            (F1, F2)
   GET /me    PUT /me
+  GET /me/readiness                 (F2)
   POST /me/educations               PUT/DELETE /me/educations/{educationId}
   POST /me/work-experiences         PUT/DELETE /me/work-experiences/{workExperienceId}
   POST /me/language-tests           PUT/DELETE /me/language-tests/{languageTestId}
@@ -654,21 +655,21 @@ DocumentController                 /api/documents             (F9, F10)
 FinancialController                /api/applications/{id}/financial-plan   (F12, F13)
   GET    PUT
   GET /assessment                    (F13)
+
+VisaController                     /api/applications/{id}/visa-risk        (F14)
+  POST (runs and saves)    GET (latest saved)
 ```
 
 ### Planned (not built yet)
 
 ```
-ApplicantController                GET /api/applicants/me/readiness                    (F2)
-
 ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
 
 DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
 
-VisaController                     POST/GET /api/applications/{id}/visa-risk           (F14)
-                                   POST /api/applications/{id}/interviews              (F15)
+VisaController                     POST /api/applications/{id}/interviews              (F15)
                                    POST /api/interviews/{id}/answer|/finish            (F15)
 
 AdminController                    CRUD /api/admin/sources                             (F23)
@@ -703,13 +704,13 @@ DocumentValidationService validate(documentId), check(applicationId)  (F10)
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
 FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
+ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
+VisaRiskService           assess(userId, applicationId), latest(...)            (F14)
 ```
 
 ### Planned
 
 ```
-ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-VisaRiskService           assess(application)                                         (F14)
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
 PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
 AiClientService           calls the Python AI service over REST                        (F11)
@@ -736,7 +737,8 @@ ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, find
 DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
 AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
 FinancialPlanRepository      findByApplicationId
-VisaRiskAssessmentRepository, GeneratedDocumentRepository, InterviewSessionRepository
+VisaRiskAssessmentRepository findFirstByApplicationIdOrderByAssessedAtDesc   (F14)
+GeneratedDocumentRepository, InterviewSessionRepository
 ReferenceSourceRepository, VerificationRecordRepository
 ```
 
