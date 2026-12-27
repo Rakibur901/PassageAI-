@@ -1,0 +1,268 @@
+package com.PassageAI.backend.service;
+
+import com.PassageAI.backend.dto.AiDocumentRequest;
+import com.PassageAI.backend.dto.GenerateDocumentRequest;
+import com.PassageAI.backend.dto.GeneratedDocumentResponse;
+import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.UpdateGeneratedDocumentRequest;
+import com.PassageAI.backend.entity.ApplicantProfile;
+import com.PassageAI.backend.entity.Application;
+import com.PassageAI.backend.entity.Education;
+import com.PassageAI.backend.entity.GeneratedDocType;
+import com.PassageAI.backend.entity.GeneratedDocument;
+import com.PassageAI.backend.entity.GenerationStatus;
+import com.PassageAI.backend.entity.LanguageTest;
+import com.PassageAI.backend.entity.WorkExperience;
+import com.PassageAI.backend.exception.ApiException;
+import com.PassageAI.backend.exception.ResourceNotFoundException;
+import com.PassageAI.backend.repository.ApplicantProfileRepository;
+import com.PassageAI.backend.repository.ApplicationRepository;
+import com.PassageAI.backend.repository.GeneratedDocumentRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * AI document generation and version history (F11). The backend decides which
+ * profile fields go to the Python AI service, stores the exact snapshot and
+ * keeps every version. Requests and profile data are never logged.
+ */
+@Service
+public class DocumentGenerationService {
+
+    private final GeneratedDocumentRepository documentRepository;
+    private final ApplicantProfileRepository profileRepository;
+    private final ApplicationRepository applicationRepository;
+    private final AiClientService aiClientService;
+    private final Clock clock;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public DocumentGenerationService(GeneratedDocumentRepository documentRepository,
+                                     ApplicantProfileRepository profileRepository,
+                                     ApplicationRepository applicationRepository,
+                                     AiClientService aiClientService,
+                                     Clock clock) {
+        this.documentRepository = documentRepository;
+        this.profileRepository = profileRepository;
+        this.applicationRepository = applicationRepository;
+        this.aiClientService = aiClientService;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public GeneratedDocumentResponse generate(UUID userId, GenerateDocumentRequest request) {
+        if (request.docType() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Document type is required");
+        }
+
+        ApplicantProfile profile = profileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Create your profile before generating documents"));
+
+        Application application = resolveApplication(profile, request.applicationId());
+        AiDocumentRequest aiRequest = buildAiRequest(request, profile, application);
+
+        // Call the AI service first: if it fails, nothing is stored.
+        String content = aiClientService.generateDocument(aiRequest);
+
+        String inputs = objectMapper.writeValueAsString(aiRequest);
+        int nextVersion = documentRepository
+                .findFirstByProfileIdAndDocTypeOrderByVersionDesc(
+                        profile.getId(), request.docType())
+                .map(existing -> existing.getVersion() + 1)
+                .orElse(1);
+        Instant generatedAt = Instant.now(clock);
+
+        GeneratedDocument document = new GeneratedDocument(
+                profile, application, request.docType(), inputs, content,
+                nextVersion, GenerationStatus.DRAFT, generatedAt);
+        return GeneratedDocumentResponse.from(documentRepository.save(document));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<GeneratedDocumentResponse> list(UUID userId, GeneratedDocType docType,
+                                                        UUID applicationId, int page, int size) {
+        ApplicantProfile profile = profileRepository.findByUserId(userId).orElse(null);
+        if (profile == null) {
+            if (applicationId != null) {
+                throw new ResourceNotFoundException("Application not found");
+            }
+            return new PageResponse<>(List.of(), page, size, 0, 0, true, true);
+        }
+        if (applicationId != null) {
+            resolveApplication(profile, applicationId);
+        }
+
+        Pageable pageable = PageRequest.of(page, size,
+                Sort.by(Sort.Order.desc("generatedAt")));
+        Page<GeneratedDocument> documents;
+        if (docType != null && applicationId != null) {
+            documents = documentRepository.findByProfileIdAndDocTypeAndApplicationId(
+                    profile.getId(), docType, applicationId, pageable);
+        } else if (docType != null) {
+            documents = documentRepository.findByProfileIdAndDocType(
+                    profile.getId(), docType, pageable);
+        } else if (applicationId != null) {
+            documents = documentRepository.findByProfileIdAndApplicationId(
+                    profile.getId(), applicationId, pageable);
+        } else {
+            documents = documentRepository.findByProfileId(profile.getId(), pageable);
+        }
+        return PageResponse.from(documents.map(GeneratedDocumentResponse::from));
+    }
+
+    @Transactional(readOnly = true)
+    public GeneratedDocumentResponse get(UUID userId, UUID id) {
+        return GeneratedDocumentResponse.from(requireOwned(userId, id));
+    }
+
+    @Transactional
+    public GeneratedDocumentResponse update(UUID userId, UUID id,
+                                            UpdateGeneratedDocumentRequest request) {
+        if (request.content() == null && request.status() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Provide content or status to update");
+        }
+        if (request.content() != null && request.content().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Document content cannot be blank");
+        }
+
+        GeneratedDocument document = requireOwned(userId, id);
+        document.updateContent(request.content(), request.status());
+        return GeneratedDocumentResponse.from(documentRepository.save(document));
+    }
+
+    private Application resolveApplication(ApplicantProfile profile, UUID applicationId) {
+        if (applicationId == null) {
+            return null;
+        }
+        return applicationRepository.findByIdAndProfileId(applicationId, profile.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+    }
+
+    private GeneratedDocument requireOwned(UUID userId, UUID id) {
+        ApplicantProfile profile = profileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Generated document not found"));
+        return documentRepository.findByIdAndProfileId(id, profile.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Generated document not found"));
+    }
+
+    // ---- AI request mapping (docs/ai-service-contract.md) -----------------
+
+    private static AiDocumentRequest buildAiRequest(GenerateDocumentRequest request,
+                                                    ApplicantProfile profile,
+                                                    Application application) {
+        Map<String, Object> profileMap = new LinkedHashMap<>();
+        profileMap.put("fullName", profile.getFullName());
+        profileMap.put("nationality", profile.getNationality());
+        profileMap.put("countryOfResidence", profile.getCountryOfResidence());
+        profileMap.put("targetCountry", profile.getTargetCountry());
+        profileMap.put("targetDegreeLevel", enumName(profile.getTargetDegreeLevel()));
+        profileMap.put("targetField", profile.getTargetField());
+        profileMap.put("intendedIntake", profile.getIntendedIntake());
+        profileMap.put("educations", mapEducations(profile.getEducations()));
+        profileMap.put("workExperiences", mapWorkExperiences(profile.getWorkExperiences()));
+        profileMap.put("languageTests", mapLanguageTests(profile.getLanguageTests()));
+
+        Map<String, Object> applicationMap = null;
+        if (application != null) {
+            applicationMap = new LinkedHashMap<>();
+            applicationMap.put("universityName",
+                    application.getUniversity() == null
+                            ? null : application.getUniversity().getName());
+            applicationMap.put("programName",
+                    application.getProgram() == null
+                            ? null : application.getProgram().getName());
+            applicationMap.put("country",
+                    application.getUniversity() == null
+                            ? null : application.getUniversity().getCountry());
+            applicationMap.put("targetIntake", application.getTargetIntake());
+        }
+
+        return new AiDocumentRequest(
+                request.docType().name(),
+                profileMap,
+                applicationMap,
+                request.extraNotes());
+    }
+
+    private static List<Map<String, Object>> mapEducations(List<Education> educations) {
+        List<Map<String, Object>> mapped = new ArrayList<>();
+        if (educations == null) {
+            return mapped;
+        }
+        for (Education education : educations) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("institution", education.getInstitution());
+            item.put("degreeLevel", enumName(education.getDegreeLevel()));
+            item.put("fieldOfStudy", education.getFieldOfStudy());
+            item.put("country", education.getCountry());
+            item.put("startDate", dateText(education.getStartDate()));
+            item.put("endDate", dateText(education.getEndDate()));
+            item.put("gpa", education.getGpa());
+            item.put("gradingScale", education.getGradingScale());
+            mapped.add(item);
+        }
+        return mapped;
+    }
+
+    private static List<Map<String, Object>> mapWorkExperiences(
+            List<WorkExperience> workExperiences) {
+        List<Map<String, Object>> mapped = new ArrayList<>();
+        if (workExperiences == null) {
+            return mapped;
+        }
+        for (WorkExperience experience : workExperiences) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("employer", experience.getEmployer());
+            item.put("jobTitle", experience.getJobTitle());
+            item.put("startDate", dateText(experience.getStartDate()));
+            item.put("endDate", dateText(experience.getEndDate()));
+            item.put("current", experience.isCurrent());
+            item.put("description", experience.getDescription());
+            mapped.add(item);
+        }
+        return mapped;
+    }
+
+    private static List<Map<String, Object>> mapLanguageTests(
+            List<LanguageTest> languageTests) {
+        List<Map<String, Object>> mapped = new ArrayList<>();
+        if (languageTests == null) {
+            return mapped;
+        }
+        for (LanguageTest test : languageTests) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("testType", enumName(test.getTestType()));
+            item.put("overallScore", test.getOverallScore());
+            item.put("testDate", dateText(test.getTestDate()));
+            item.put("expiryDate", dateText(test.getExpiryDate()));
+            mapped.add(item);
+        }
+        return mapped;
+    }
+
+    private static String enumName(Enum<?> value) {
+        return value == null ? null : value.name();
+    }
+
+    private static String dateText(LocalDate value) {
+        return value == null ? null : value.toString();
+    }
+}

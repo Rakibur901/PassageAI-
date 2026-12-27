@@ -12,6 +12,7 @@ import {
   GraduationCapIcon,
   HospitalIcon,
   ListChecksIcon,
+  MagicWandIcon,
   PiggyBankIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
@@ -59,6 +60,13 @@ const tools = [
     icon: CheckCircleIcon,
     title: 'Document check',
     description: 'See which required documents are still missing or invalid.',
+  },
+  {
+    to: '/document-generator',
+    icon: MagicWandIcon,
+    title: 'Document generator',
+    description:
+      'Generate an SOP or cover letter from your profile and keep every version.',
   },
   {
     to: '/timeline',

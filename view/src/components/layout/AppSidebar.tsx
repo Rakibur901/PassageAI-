@@ -12,6 +12,7 @@ import {
   HospitalIcon,
   HouseIcon,
   ListChecksIcon,
+  MagicWandIcon,
   PiggyBankIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
@@ -43,6 +44,11 @@ const workspaceItems: MenuItem[] = [
   { to: '/timeline', label: 'Timeline', icon: ChartLineUpIcon },
   { to: '/documents', label: 'Documents', icon: FilesIcon },
   { to: '/document-check', label: 'Document check', icon: CheckCircleIcon },
+  {
+    to: '/document-generator',
+    label: 'Document generator',
+    icon: MagicWandIcon,
+  },
   { to: '/reminders', label: 'Reminders', icon: BellIcon },
   { to: '/appointments', label: 'Appointments', icon: CalendarCheckIcon },
 ]

@@ -5,6 +5,7 @@ import { ApplicationTrackingPage } from '@/pages/ApplicationTrackingPage'
 import { AppointmentPage } from '@/pages/AppointmentPage'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { DocumentGeneratorPage } from '@/pages/DocumentGeneratorPage'
 import { DocumentPage } from '@/pages/DocumentPage'
 import { DocumentValidationPage } from '@/pages/DocumentValidationPage'
 import { FinancialAssessmentPage } from '@/pages/FinancialAssessmentPage'
@@ -52,6 +53,10 @@ function App() {
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />
           <Route path="/document-check" element={<DocumentValidationPage />} />
+          <Route
+            path="/document-generator"
+            element={<DocumentGeneratorPage />}
+          />
         </Route>
         <Route path="/careers" element={<CareerPage />} />
         <Route path="/universities" element={<UniversityPage />} />
