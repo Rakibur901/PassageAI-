@@ -5,6 +5,7 @@ import {
   CalculatorIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
+  ChatCircleTextIcon,
   CheckCircleIcon,
   CurrencyCircleDollarIcon,
   FilesIcon,
@@ -97,6 +98,12 @@ const tools = [
     icon: ShieldWarningIcon,
     title: 'Visa risk',
     description: 'Run a rule-based check and see what needs attention.',
+  },
+  {
+    to: '/interview',
+    icon: ChatCircleTextIcon,
+    title: 'Mock interview',
+    description: 'Practise visa questions with AI and review your feedback.',
   },
   {
     to: '/tracking',

@@ -11,6 +11,7 @@ import { DocumentValidationPage } from '@/pages/DocumentValidationPage'
 import { FinancialAssessmentPage } from '@/pages/FinancialAssessmentPage'
 import { FinancialPlanningPage } from '@/pages/FinancialPlanningPage'
 import { HospitalPage } from '@/pages/HospitalPage'
+import { InterviewPage } from '@/pages/InterviewPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -49,6 +50,7 @@ function App() {
           />
           <Route path="/readiness" element={<ReadinessPage />} />
           <Route path="/visa-risk" element={<VisaRiskPage />} />
+          <Route path="/interview" element={<InterviewPage />} />
           <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />

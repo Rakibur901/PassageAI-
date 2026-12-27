@@ -513,8 +513,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - feedback: String                   │
 │ - messages: List<InterviewMessage>   │
 ├──────────────────────────────────────┤
-│ + addMessage(m: InterviewMessage)    │
-│ + finish()                           │
+│ + addMessage(speaker, content)       │
+│ + finish(score, feedback, endedAt)   │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -663,6 +663,11 @@ VisaController                     /api/applications/{id}/visa-risk        (F14)
 
 GeneratedDocumentController        /api/generated-documents                (F11)
   POST    GET    GET /{id}    PATCH /{id}
+
+InterviewController                /api/applications/{id}/interviews       (F15)
+  POST (start session)    GET (list sessions)
+  GET /api/interviews/{id}    POST /api/interviews/{id}/answer
+  POST /api/interviews/{id}/finish
 ```
 
 ### Planned (not built yet)
@@ -671,9 +676,6 @@ GeneratedDocumentController        /api/generated-documents                (F11)
 ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
-
-VisaController                     POST /api/applications/{id}/interviews              (F15)
-                                   POST /api/interviews/{id}/answer|/finish            (F15)
 
 AdminController                    CRUD /api/admin/sources                             (F23)
                                    POST /api/admin/sources/{id}/collect                (F23)
@@ -711,6 +713,7 @@ ReadinessService          calculateReadiness(userId) → ReadinessReport        
 VisaRiskService           assess(userId, applicationId), latest(...)            (F14)
 AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
 DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
+InterviewService          start(), answer(), finish(), get(), list() → uses AiClientService  (F15)
 ```
 
 ### Planned
@@ -718,7 +721,6 @@ DocumentGenerationService generate(userId, request), list(...), get(...), update
 ```
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
 PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
-InterviewService          start(), answer(), finish() → uses AiClientService            (F15)
 DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
 VerificationService       verify(), markOutdated()                                    (F24)
 UsageStatsService         buildStats()                                                 (F22)
@@ -746,7 +748,7 @@ GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
                             findByProfileIdAndDocTypeAndApplicationId,
                             findByIdAndProfileId,
                             findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
-InterviewSessionRepository
+InterviewSessionRepository findByIdAndApplicationProfileUserId, findByApplicationIdAndApplicationProfileUserIdOrderByStartedAtDesc   (F15)
 ReferenceSourceRepository, VerificationRecordRepository
 ```
 
