@@ -32,14 +32,13 @@ public class AiClientService {
 
     @Autowired
     public AiClientService(
-            RestClient.Builder builder,
             @Value("${app.ai.base-url:http://localhost:8000}") String baseUrl,
             @Value("${app.ai.connect-timeout-ms:3000}") long connectTimeoutMs,
             @Value("${app.ai.read-timeout-ms:30000}") long readTimeoutMs) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
         requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
-        this.restClient = builder.clone()
+        this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();
