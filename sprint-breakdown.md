@@ -31,12 +31,12 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
 | `V12` | `financial_plans` | F12 | applied |
 | `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | in repo, auto-applies on next start |
-| `V14` | `generated_documents` | F11 | planned |
+| `V14` | `generated_documents` | F11 | in repo, auto-applies on next start |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
-**Next free number is `V13`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V15`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -184,7 +184,7 @@ dismisses its reminder; the document check moves from missing to complete.
 | 2 | F13 | Proof of Funds Assessment | Applicant | FinancialPlan, VisaRequirement | FinancialAssessmentPage | FinancialController | F12, F6, F21 |
 | 3 | F2 | Readiness Assessment | Applicant | ApplicantProfile | ReadinessPage | ApplicantController | F1, F9, F13 |
 | 4 | F14 | Visa Risk Assessment | Applicant | VisaRiskAssessment, VisaRequirement | VisaRiskPage | VisaController | F1, F9, F13 |
-| 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | DocumentController | F1, Python AI service |
+| 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | GeneratedDocumentController | F1, Python AI service |
 | 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | VisaController | F14, Python AI service |
 
 ### Tasks
@@ -210,11 +210,11 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
 - [x] Risk level (low / medium / high) with recommendations
 
-**F11 AI Document Generation** (introduces the Python service)
-- [ ] Python service (FastAPI) with a document generation endpoint
-- [ ] Spring Boot calls it over REST with profile data; API keys stay in environment variables
-- [ ] Flyway `V14`: `generated_documents`; save each version
-- [ ] React `DocumentGeneratorPage` with type selection, preview, edit, save
+**F11 AI Document Generation** (introduces the Python service) — done. The Python AI service exposes `POST /ai/documents/generate`, using a clear provider prompt when `AI_API_KEY` is configured and a deterministic local fallback otherwise. Spring Boot calls it only through `AiClientService` from `/api/generated-documents` (`POST`, `GET`, `GET /{id}`, `PATCH /{id}`), stores each version with the exact request snapshot, and lets the applicant edit or mark a version final. `DocumentGeneratorPage` selects a type and application, generates a draft, edits and saves it, marks it final, and browses saved versions.
+- [x] Python service (FastAPI) with a document generation endpoint
+- [x] Spring Boot calls it over REST with profile data; API keys stay in environment variables
+- [x] Flyway `V14`: `generated_documents`; save each version
+- [x] React `DocumentGeneratorPage` with type selection, preview, edit, save
 
 **F15 Mock Visa Interview**
 - [ ] Flyway `V15`: `interview_sessions`, `interview_messages`

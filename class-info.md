@@ -498,6 +498,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - version: int                       │
 │ - status: GenerationStatus           │
 │ - generatedAt: Instant               │
+├──────────────────────────────────────┤
+│ + updateContent(content, status)     │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -658,6 +660,9 @@ FinancialController                /api/applications/{id}/financial-plan   (F12,
 
 VisaController                     /api/applications/{id}/visa-risk        (F14)
   POST (runs and saves)    GET (latest saved)
+
+GeneratedDocumentController        /api/generated-documents                (F11)
+  POST    GET    GET /{id}    PATCH /{id}
 ```
 
 ### Planned (not built yet)
@@ -666,8 +671,6 @@ VisaController                     /api/applications/{id}/visa-risk        (F14)
 ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
-
-DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
 
 VisaController                     POST /api/applications/{id}/interviews              (F15)
                                    POST /api/interviews/{id}/answer|/finish            (F15)
@@ -706,6 +709,8 @@ AdminReferenceService     admin CRUD for reference entities
 FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
 ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
 VisaRiskService           assess(userId, applicationId), latest(...)            (F14)
+AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
+DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
 ```
 
 ### Planned
@@ -713,8 +718,6 @@ VisaRiskService           assess(userId, applicationId), latest(...)            
 ```
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
 PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
-AiClientService           calls the Python AI service over REST                        (F11)
-DocumentGenerationService generate(profile, type)   → uses AiClientService             (F11)
 InterviewService          start(), answer(), finish() → uses AiClientService            (F15)
 DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
 VerificationService       verify(), markOutdated()                                    (F24)
@@ -738,7 +741,12 @@ DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwn
 AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
 FinancialPlanRepository      findByApplicationId
 VisaRiskAssessmentRepository findFirstByApplicationIdOrderByAssessedAtDesc   (F14)
-GeneratedDocumentRepository, InterviewSessionRepository
+GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
+                            findByProfileIdAndApplicationId,
+                            findByProfileIdAndDocTypeAndApplicationId,
+                            findByIdAndProfileId,
+                            findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
+InterviewSessionRepository
 ReferenceSourceRepository, VerificationRecordRepository
 ```
 
