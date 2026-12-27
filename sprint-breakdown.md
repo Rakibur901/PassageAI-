@@ -32,7 +32,7 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V12` | `financial_plans` | F12 | applied |
 | `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | in repo, auto-applies on next start |
 | `V14` | `generated_documents` | F11 | planned |
-| `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
+| `V15` | `interview_sessions`, `interview_messages` | F15 | in repo, auto-applies on next start |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
@@ -185,7 +185,7 @@ dismisses its reminder; the document check moves from missing to complete.
 | 3 | F2 | Readiness Assessment | Applicant | ApplicantProfile | ReadinessPage | ApplicantController | F1, F9, F13 |
 | 4 | F14 | Visa Risk Assessment | Applicant | VisaRiskAssessment, VisaRequirement | VisaRiskPage | VisaController | F1, F9, F13 |
 | 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | DocumentController | F1, Python AI service |
-| 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | VisaController | F14, Python AI service |
+| 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | InterviewController | F14, Python AI service |
 
 ### Tasks
 
@@ -216,10 +216,10 @@ dismisses its reminder; the document check moves from missing to complete.
 - [ ] Flyway `V14`: `generated_documents`; save each version
 - [ ] React `DocumentGeneratorPage` with type selection, preview, edit, save
 
-**F15 Mock Visa Interview**
-- [ ] Flyway `V15`: `interview_sessions`, `interview_messages`
-- [ ] Python endpoints: next question and feedback on an answer
-- [ ] React `InterviewPage` as a chat-style session with final feedback
+**F15 Mock Visa Interview** — done. `POST /api/applications/{id}/interviews` starts a session with the AI interviewer's first question, `GET` lists the application's sessions newest first, `GET /api/interviews/{id}` returns the ordered transcript, `POST /api/interviews/{id}/answer` appends the answer and next question, and `POST /api/interviews/{id}/finish` stores the score and feedback (409 when already completed, 400 when no answer was given yet). `InterviewPage` runs the chat-style session with session history, score and feedback; the Python service exposes `/ai/interview/next` and `/ai/interview/feedback` with deterministic fallbacks when no provider key is set.
+- [x] Flyway `V15`: `interview_sessions`, `interview_messages`
+- [x] Python endpoints: next question and feedback on an answer
+- [x] React `InterviewPage` as a chat-style session with final feedback
 
 ### Definition of done (sprint demo)
 - [ ] Applicant builds a cost plan, sees the funding gap and a funds verdict
