@@ -1,0 +1,14 @@
+[
+  {
+    "name": "University of Melbourne",
+    "country": "Australia",
+    "ranking": 12
+  },
+  {
+    "name": "Sample University of Technology",
+    "country": "Canada",
+    "city": "Toronto",
+    "website": "https://example.com",
+    "description": "Made-up record for the F23 demo. Reject it, or delete it afterwards."
+  }
+]

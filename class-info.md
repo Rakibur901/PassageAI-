@@ -66,6 +66,7 @@ Application 1 ── * VisaRiskAssessment
 Application 1 ── * InterviewSession
 InterviewSession ◆── * InterviewMessage
 ApplicantProfile 1 ── * GeneratedDocument
+ReferenceSource 1 ── * CollectedUpdate      (F23)
 ReferenceSource 1 ── * VerificationRecord
 VisaRequirement: reference data used by F10, F13, F14, F16
 ```
@@ -98,6 +99,7 @@ classDiagram
     Application "1" --> "*" InterviewSession
     InterviewSession "1" *-- "*" InterviewMessage
     ApplicantProfile "1" --> "*" GeneratedDocument
+    ReferenceSource "1" --> "*" CollectedUpdate
     ReferenceSource "1" --> "*" VerificationRecord
 ```
 
@@ -544,8 +546,25 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - refreshIntervalDays: int           │
 │ - lastRetrievedAt: Instant           │
 │ - status: SourceStatus               │
+│ - lastError: String                  │
 ├──────────────────────────────────────┤
-│ + isDueForRefresh(): boolean         │
+│ + isDueForRefresh(now): boolean      │
+└──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ CollectedUpdate                      │
+├──────────────────────────────────────┤
+│ - source: ReferenceSource            │
+│ - recordKey: String                  │
+│ - label: String                      │
+│ - payload: String (JSON)             │
+│ - status: CollectedUpdateStatus      │
+│ - targetId: UUID                     │
+│ - reviewedBy: User                   │
+│ - reviewedAt: Instant                │
+├──────────────────────────────────────┤
+│ + approve(targetId, reviewer, at)    │
+│ + reject(reviewer, at)               │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -590,6 +609,7 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 «enum» Speaker               INTERVIEWER, APPLICANT
 «enum» ReferenceDataType     UNIVERSITY, SCHOLARSHIP, OCCUPATION, HOSPITAL, VISA_REQUIREMENT
 «enum» SourceStatus          ACTIVE, PAUSED, FAILED
+«enum» CollectedUpdateStatus PENDING, APPROVED, REJECTED
 «enum» VerificationStatus    PENDING, VERIFIED, OUTDATED
 ```
 
@@ -636,6 +656,10 @@ AdminController                    /api/admin                 (F21, ADMIN only)
   GET /stats
   CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
 
+DataSourceController               /api/admin                 (F23, ADMIN only)
+  GET, POST /sources    PUT, DELETE /sources/{id}    POST /sources/{id}/collect
+  GET /collected-updates    PATCH /collected-updates/{id}
+
 ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
   GET /{id}   GET /{id}/progress
@@ -678,9 +702,7 @@ InterviewController                /api/applications/{id}/interviews       (F15)
 ### Planned (not built yet)
 
 ```
-AdminController                    CRUD /api/admin/sources                             (F23)
-                                   POST /api/admin/sources/{id}/collect                (F23)
-                                   GET/PATCH /api/admin/verifications                  (F24)
+AdminController                    GET/PATCH /api/admin/verifications                  (F24)
 ```
 
 ## 8. Services
@@ -713,6 +735,9 @@ FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13
 ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
 VisaRiskService           assess(userId, applicationId), latest(...), findLatest(...)  (F14)
 PlanningService           departurePlan(), saveDeparturePlan() (F19), arrivalPlan(), saveArrivalPlan() (F20)
+DataCollectionService     source CRUD, collect(), collectDueSources() (scheduled), listPendingUpdates(), review()  (F23)
+SourceFetcher             fetch(url) with size, time and private-address limits  (F23)
+ReferenceCatalog          maps a collected record to the admin request of its data type  (F23)
 ReadinessReviewService    buildReview(userId, applicationId)   combines F2/F10/F13/F14/F18  (F16)
 AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
 DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
@@ -722,7 +747,6 @@ InterviewService          start(), answer(), finish(), get(), list() → uses Ai
 ### Planned
 
 ```
-DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
 VerificationService       verify(), markOutdated()                                    (F24)
 UsageStatsService         buildStats()                                                 (F22)
 ```
@@ -750,7 +774,8 @@ GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
                             findByIdAndProfileId,
                             findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
 InterviewSessionRepository findByIdAndApplicationProfileUserId, findByApplicationIdAndApplicationProfileUserIdOrderByStartedAtDesc   (F15)
-ReferenceSourceRepository, VerificationRecordRepository
+ReferenceSourceRepository, CollectedUpdateRepository   (F23)
+VerificationRecordRepository
 ```
 
 ## 10. Python AI service (FastAPI)

@@ -5,6 +5,7 @@ import com.PassageAI.backend.entity.FundingType;
 import com.PassageAI.backend.entity.Scholarship;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,4 +56,8 @@ public interface ScholarshipRepository extends JpaRepository<Scholarship, UUID> 
 
     @Query("select distinct s.provider from Scholarship s order by s.provider")
     List<String> findDistinctProviders();
+
+    /** Matches a collected record to the live one by its natural key (F23). */
+    Optional<Scholarship> findFirstByNameIgnoreCaseAndProviderIgnoreCase(
+            String name, String provider);
 }
