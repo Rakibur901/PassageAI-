@@ -14,6 +14,11 @@ const AdminDashboard = lazy(() =>
     default: page.AdminDashboard,
   })),
 )
+const AdminSourcesPage = lazy(() =>
+  import('@/pages/AdminSourcesPage').then((page) => ({
+    default: page.AdminSourcesPage,
+  })),
+)
 const ApplicationTrackingPage = lazy(() =>
   import('@/pages/ApplicationTrackingPage').then((page) => ({
     default: page.ApplicationTrackingPage,
@@ -191,6 +196,7 @@ function App() {
             <Route path="/hospitals" element={<HospitalPage />} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/sources" element={<AdminSourcesPage />} />
             </Route>
           </Route>
 

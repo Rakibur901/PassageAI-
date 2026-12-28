@@ -9,6 +9,7 @@ import {
   ChatCircleTextIcon,
   CheckCircleIcon,
   CurrencyCircleDollarIcon,
+  DatabaseIcon,
   FilesIcon,
   GraduationCapIcon,
   GaugeIcon,
@@ -142,6 +143,11 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                 label: 'Admin dashboard',
                 icon: ShieldCheckIcon,
               },
+              {
+                to: '/admin/sources',
+                label: 'Data sources',
+                icon: DatabaseIcon,
+              },
             ] satisfies MenuItem[],
           },
           { title: 'Reference data', items: exploreItems },
@@ -198,6 +204,7 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      end
                       onClick={onClose}
                       className={({ isActive }) =>
                         cn(
