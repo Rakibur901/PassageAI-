@@ -3,6 +3,7 @@ import type {
   AdminStats,
   PageResponse,
   ReferenceRecord,
+  UsageStats,
 } from '@/types/reference'
 
 export type AdminResource =
@@ -52,5 +53,10 @@ export async function deleteReference(
 
 export async function getAdminStats(): Promise<AdminStats> {
   const { data } = await api.get<AdminStats>('/admin/stats')
+  return data
+}
+
+export async function getUsageStats(): Promise<UsageStats> {
+  const { data } = await api.get<UsageStats>('/admin/usage')
   return data
 }
