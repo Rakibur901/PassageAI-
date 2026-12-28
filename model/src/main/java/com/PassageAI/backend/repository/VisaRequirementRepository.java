@@ -17,4 +17,8 @@ public interface VisaRequirementRepository extends JpaRepository<VisaRequirement
      * country and visa type; the first is enough for the document checklist.
      */
     Optional<VisaRequirement> findFirstByCountryIgnoreCase(String country);
+
+    /** Matches a collected record to the live one by its natural key (F23). */
+    Optional<VisaRequirement> findFirstByCountryIgnoreCaseAndVisaTypeIgnoreCase(
+            String country, String visaType);
 }

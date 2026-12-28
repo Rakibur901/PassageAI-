@@ -4,6 +4,7 @@ import com.PassageAI.backend.entity.DegreeLevel;
 import com.PassageAI.backend.entity.University;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -68,4 +69,8 @@ public interface UniversityRepository extends JpaRepository<University, UUID> {
             order by p.field
             """)
     List<String> findDistinctProgramFields();
+
+    /** Matches a collected record to the live one by its natural key (F23). */
+    Optional<University> findFirstByNameIgnoreCaseAndCountryIgnoreCase(
+            String name, String country);
 }
