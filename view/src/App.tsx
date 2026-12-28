@@ -99,6 +99,11 @@ const ReadinessPage = lazy(() =>
     default: page.ReadinessPage,
   })),
 )
+const ReadinessReviewPage = lazy(() =>
+  import('@/pages/ReadinessReviewPage').then((page) => ({
+    default: page.ReadinessReviewPage,
+  })),
+)
 const RegisterPage = lazy(() =>
   import('@/pages/RegisterPage').then((page) => ({
     default: page.RegisterPage,
@@ -153,6 +158,10 @@ function App() {
                 element={<FinancialAssessmentPage />}
               />
               <Route path="/readiness" element={<ReadinessPage />} />
+              <Route
+                path="/readiness-review"
+                element={<ReadinessReviewPage />}
+              />
               <Route path="/visa-risk" element={<VisaRiskPage />} />
               <Route path="/interview" element={<InterviewPage />} />
               <Route path="/reminders" element={<ReminderPage />} />

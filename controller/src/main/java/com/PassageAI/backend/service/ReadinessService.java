@@ -40,7 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReadinessService {
 
-    private static final int PROFILE_POINTS = 40;
+    /** Shared with F16, which treats anything below full marks as incomplete. */
+    static final int PROFILE_POINTS = 40;
     private static final int DOCUMENT_POINTS = 25;
     private static final int LANGUAGE_POINTS = 15;
     private static final int FUNDS_POINTS = 20;

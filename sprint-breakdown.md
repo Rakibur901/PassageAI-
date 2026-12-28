@@ -246,9 +246,10 @@ dismisses its reminder; the document check moves from missing to complete.
 ### Tasks
 
 **F16 Application Readiness Review** *(proposed description: review overall readiness before submission by combining profile, documents, financial and visa assessments)*
-- [ ] Aggregate results from F2, F10, F13, F14, F18 into one review
-- [ ] Final checklist with blockers vs. warnings
-- [ ] React `ReadinessReviewPage`
+- [x] Aggregate results from F2, F10, F13, F14, F18 into one review
+- [x] Final checklist with blockers vs. warnings
+- [x] React `ReadinessReviewPage`
+- [x] No migration needed — the review is calculated on demand
 
 **F19 Departure Planning / F20 Arrival Planning**
 - [ ] Task templates (category `DEPARTURE` and `ARRIVAL`) generated for an application

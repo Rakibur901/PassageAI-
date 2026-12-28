@@ -6,10 +6,12 @@ import com.PassageAI.backend.dto.ApplicationSummaryResponse;
 import com.PassageAI.backend.dto.CreateApplicationRequest;
 import com.PassageAI.backend.dto.DocumentCheckResponse;
 import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.ReadinessReviewResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.ApplicationService;
 import com.PassageAI.backend.service.DocumentValidationService;
+import com.PassageAI.backend.service.ReadinessReviewService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -36,11 +38,14 @@ public class ApplicationController {
 
     private final ApplicationService applicationService;
     private final DocumentValidationService documentValidationService;
+    private final ReadinessReviewService readinessReviewService;
 
     public ApplicationController(ApplicationService applicationService,
-                                 DocumentValidationService documentValidationService) {
+                                 DocumentValidationService documentValidationService,
+                                 ReadinessReviewService readinessReviewService) {
         this.applicationService = applicationService;
         this.documentValidationService = documentValidationService;
+        this.readinessReviewService = readinessReviewService;
     }
 
     @PostMapping
@@ -82,6 +87,14 @@ public class ApplicationController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
         return documentValidationService.check(principal.id(), id);
+    }
+
+    /** F16 final check before submission, combining the other assessments. */
+    @GetMapping("/{id}/readiness-review")
+    public ReadinessReviewResponse readinessReview(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return readinessReviewService.buildReview(principal.id(), id);
     }
 
     @GetMapping("/{id}/timeline")
