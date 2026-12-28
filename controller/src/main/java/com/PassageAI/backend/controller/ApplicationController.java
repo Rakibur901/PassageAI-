@@ -132,4 +132,20 @@ public class ApplicationController {
             @Valid @RequestBody TravelPlanRequest request) {
         return planningService.saveDeparturePlan(principal.id(), id, request.date());
     }
+
+    /** F20 arrival checklist; its tasks are empty until the plan is created. */
+    @GetMapping("/{id}/arrival-plan")
+    public TravelPlanResponse arrivalPlan(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return planningService.arrivalPlan(principal.id(), id);
+    }
+
+    @PostMapping("/{id}/arrival-plan")
+    public TravelPlanResponse saveArrivalPlan(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody TravelPlanRequest request) {
+        return planningService.saveArrivalPlan(principal.id(), id, request.date());
+    }
 }

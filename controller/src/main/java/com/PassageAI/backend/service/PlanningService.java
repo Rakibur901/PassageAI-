@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Travel checklists of an application (F19). The tasks are ordinary {@link Task}
+ * Travel checklists of an application (F19, F20). The tasks are ordinary {@link Task}
  * rows, so status updates (F18) and reminders (F8) work without extra code.
  * Saving a plan again moves its tasks to the new date and keeps their status.
  */
@@ -66,6 +66,39 @@ public class PlanningService {
                     "Check in online, save the boarding pass and check the terminal and departure time.",
                     Priority.HIGH));
 
+    /** Offsets are days relative to the arrival date. */
+    private static final List<TaskSpec> ARRIVAL_TASKS = List.of(
+            new TaskSpec(0, "Check in to your accommodation",
+                    "Photograph the room, report any damage and keep a copy of the contract.",
+                    Priority.HIGH),
+            new TaskSpec(0, "Tell your family and the university you arrived",
+                    "Send your new address and a way to reach you.",
+                    Priority.MEDIUM),
+            new TaskSpec(1, "Get a local SIM card",
+                    "Compare student plans. Banks and offices will ask for a local number.",
+                    Priority.MEDIUM),
+            new TaskSpec(2, "Set up local transport",
+                    "Get a student travel card and try the route to campus before classes start.",
+                    Priority.MEDIUM),
+            new TaskSpec(3, "Enrol at the university",
+                    "Bring your passport, visa and offer letter, and collect your student card.",
+                    Priority.HIGH),
+            new TaskSpec(5, "Register with the local authorities",
+                    "Check whether you must register your address or collect a residence permit, and the deadline.",
+                    Priority.HIGH),
+            new TaskSpec(7, "Open a bank account",
+                    "Ask the university for a proof of student status letter if the bank needs one.",
+                    Priority.MEDIUM),
+            new TaskSpec(7, "Register with a doctor",
+                    "Find the nearest clinic, check what your insurance covers and save the emergency number.",
+                    Priority.HIGH),
+            new TaskSpec(10, "Find essential services near you",
+                    "Locate a supermarket, a pharmacy, the nearest hospital and your embassy or consulate.",
+                    Priority.LOW),
+            new TaskSpec(14, "Join orientation and check your work rules",
+                    "Meet the international office and learn how many hours your visa lets you work.",
+                    Priority.MEDIUM));
+
     private final ApplicationRepository applicationRepository;
     private final ApplicantProfileRepository profileRepository;
     private final ReminderRepository reminderRepository;
@@ -106,6 +139,33 @@ public class PlanningService {
         application.planDeparture(departureDate);
         applyTasks(application, TaskCategory.DEPARTURE, DEPARTURE_TASKS, departureDate);
         return departureResponse(userId, applicationRepository.save(application));
+    }
+
+    @Transactional(readOnly = true)
+    public TravelPlanResponse arrivalPlan(UUID userId, UUID applicationId) {
+        return arrivalResponse(requireOwned(userId, applicationId));
+    }
+
+    /**
+     * Creates the arrival checklist, or moves it to a new date. A past date is
+     * fine here: the plan is still useful when created after landing.
+     */
+    @Transactional
+    public TravelPlanResponse saveArrivalPlan(UUID userId, UUID applicationId,
+                                              LocalDate arrivalDate) {
+        Application application = requireOwned(userId, applicationId);
+        LocalDate departureDate = application.getDepartureDate();
+        if (departureDate != null && arrivalDate.isBefore(departureDate)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Arrival date cannot be before your departure date");
+        }
+        application.planArrival(arrivalDate);
+        applyTasks(application, TaskCategory.ARRIVAL, ARRIVAL_TASKS, arrivalDate);
+        return arrivalResponse(applicationRepository.save(application));
+    }
+
+    private static TravelPlanResponse arrivalResponse(Application application) {
+        return TravelPlanResponse.from(application, TaskCategory.ARRIVAL, List.of());
     }
 
     private TravelPlanResponse departureResponse(UUID userId, Application application) {
