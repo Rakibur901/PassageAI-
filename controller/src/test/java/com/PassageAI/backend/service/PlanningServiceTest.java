@@ -175,13 +175,55 @@ class PlanningServiceTest {
     }
 
     @Test
+    void arrivalTasksAreCountedForwardAndLeaveTheDeparturePlanAlone() {
+        saveDeparture(TODAY.plusDays(100));
+        LocalDate arrival = TODAY.plusDays(101);
+
+        TravelPlanResponse plan = saveArrival(arrival);
+
+        assertThat(plan.arrivalDate()).isEqualTo(arrival);
+        assertThat(plan.tasks()).hasSize(10)
+                .allMatch(task -> task.category() == TaskCategory.ARRIVAL);
+        assertThat(plan.documentsToCarry()).isEmpty();
+        assertThat(due(TaskCategory.ARRIVAL, "Open a bank account"))
+                .isEqualTo(arrival.plusDays(7));
+        assertThat(application.getTasksIn(TaskCategory.DEPARTURE)).hasSize(11);
+        verify(reminderRepository, never()).deleteByTaskIdIn(any());
+    }
+
+    @Test
+    void anArrivalPlanCanBeCreatedAfterLanding() {
+        saveArrival(TODAY.minusDays(3));
+
+        assertThat(due(TaskCategory.ARRIVAL, "Check in to your accommodation")).isEqualTo(TODAY);
+        assertThat(due(TaskCategory.ARRIVAL, "Open a bank account")).isEqualTo(TODAY.plusDays(4));
+    }
+
+    @Test
+    void theTwoDatesMustStayInOrder() {
+        saveDeparture(TODAY.plusDays(100));
+
+        assertThrows(ApiException.class, () -> saveArrival(TODAY.plusDays(99)));
+        saveArrival(TODAY.plusDays(100));
+        assertThrows(ApiException.class, () -> saveDeparture(TODAY.plusDays(101)));
+        assertThat(application.getDepartureDate()).isEqualTo(TODAY.plusDays(100));
+        assertThat(application.getArrivalDate()).isEqualTo(TODAY.plusDays(100));
+    }
+
+    @Test
     void anotherApplicantsApplicationIsNotFound() {
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.arrivalPlan(UUID.randomUUID(), application.getId()));
         assertThrows(ResourceNotFoundException.class,
                 () -> service.departurePlan(UUID.randomUUID(), application.getId()));
     }
 
     private TravelPlanResponse saveDeparture(LocalDate date) {
         return service.saveDeparturePlan(USER, application.getId(), date);
+    }
+
+    private TravelPlanResponse saveArrival(LocalDate date) {
+        return service.saveArrivalPlan(USER, application.getId(), date);
     }
 
     private LocalDate due(TaskCategory category, String title) {
