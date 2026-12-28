@@ -1,4 +1,5 @@
 import {
+  AirplaneTakeoffIcon,
   ArrowRightIcon,
   BellIcon,
   BriefcaseIcon,
@@ -123,6 +124,12 @@ const tools = [
     icon: CalendarCheckIcon,
     title: 'Appointments',
     description: 'Book embassy, medical and university slots with reminders.',
+  },
+  {
+    to: '/departure',
+    icon: AirplaneTakeoffIcon,
+    title: 'Departure plan',
+    description: 'Prepare flights, housing, money and papers before you leave.',
   },
   {
     to: '/universities',

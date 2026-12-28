@@ -91,7 +91,7 @@ PGPASSWORD="$DB_PASSWORD" psql "$URL" -U "$DB_USERNAME" -c \
 ## 4. Adding a migration
 
 1. Check the folder and the ledger in `sprint-breakdown.md`; take the next free
-   number. As of this writing that is **`V16`**.
+   number. As of this writing that is **`V17`**.
 2. Name it `V<number>__<snake_case_description>.sql`.
 3. Write plain PostgreSQL. No `IF EXISTS` needed on a fresh schema, but
    idempotent guards (`ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,

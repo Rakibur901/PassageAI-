@@ -34,6 +34,11 @@ const DashboardPage = lazy(() =>
     default: page.DashboardPage,
   })),
 )
+const DeparturePlanningPage = lazy(() =>
+  import('@/pages/DeparturePlanningPage').then((page) => ({
+    default: page.DeparturePlanningPage,
+  })),
+)
 const DocumentGeneratorPage = lazy(() =>
   import('@/pages/DocumentGeneratorPage').then((page) => ({
     default: page.DocumentGeneratorPage,
@@ -164,6 +169,7 @@ function App() {
               />
               <Route path="/visa-risk" element={<VisaRiskPage />} />
               <Route path="/interview" element={<InterviewPage />} />
+              <Route path="/departure" element={<DeparturePlanningPage />} />
               <Route path="/reminders" element={<ReminderPage />} />
               <Route path="/appointments" element={<AppointmentPage />} />
               <Route path="/documents" element={<DocumentPage />} />

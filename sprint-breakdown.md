@@ -33,10 +33,12 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | applied |
 | `V14` | `generated_documents` | F11 | applied |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | applied |
-| `V16` | `reference_sources` | F23 | planned |
-| `V17` | `verification_records` | F24 | planned |
+| `V16` | `applications` travel dates (`departure_date`, `arrival_date`) | F19, F20 | in repo, auto-applies on next start |
+| `V17` | `reference_sources`, `collected_updates` | F23 | planned |
+| `V18` | `verification_records` | F24 | planned |
+| `V19` | `users.last_login_at` | F22 | planned |
 
-**Next free number is `V16`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V17`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -251,18 +253,25 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] React `ReadinessReviewPage`
 - [x] No migration needed — the review is calculated on demand
 
-**F19 Departure Planning / F20 Arrival Planning**
-- [ ] Task templates (category `DEPARTURE` and `ARRIVAL`) generated for an application
-- [ ] Checklists for travel prep, documents to carry, accommodation, transport, essential services
-- [ ] React pages reuse the task list component from F18
+**F19 Departure Planning**
+- [x] Flyway `V16`: `applications.departure_date` and `arrival_date` (plan change: the checklist needs a date)
+- [x] Task templates (category `DEPARTURE`) generated for an application
+- [x] Checklist for travel prep, documents to carry, accommodation, transport
+- [x] Timeline regeneration and progress leave travel tasks alone
+- [x] React `DeparturePlanningPage` reuses the task list component from F18
+
+**F20 Arrival Planning**
+- [ ] Task templates (category `ARRIVAL`) generated for an application
+- [ ] Checklist for accommodation, transport, registration and essential services
+- [ ] React `ArrivalPlanningPage` reuses the task list component from F18
 
 **F23 Automated Information Collection**
-- [ ] Flyway `V16`: `reference_sources`
+- [ ] Flyway `V17`: `reference_sources`
 - [ ] `DataCollectionService` with a scheduled job fetching from configured sources
 - [ ] Updates go to a pending state for admin review instead of overwriting live data
 
 **F24 Information Source Verification**
-- [ ] Flyway `V17`: `verification_records`
+- [ ] Flyway `V18`: `verification_records`
 - [ ] Track source URL, last retrieved date, verification status, who verified
 - [ ] Admin screen to mark data verified or outdated
 

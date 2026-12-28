@@ -28,7 +28,7 @@ public record ApplicationProgressResponse(
         int inProgress = 0;
         int overdue = 0;
         Task next = null;
-        for (Task task : application.getTasks()) {
+        for (Task task : application.getTimelineTasks()) {
             if (task.getStatus() == TaskStatus.DONE) {
                 completed++;
             }
@@ -49,12 +49,12 @@ public record ApplicationProgressResponse(
                 application.getId(),
                 application.getStatus(),
                 application.calculateProgress(),
-                application.getTasks().size(),
+                application.getTimelineTasks().size(),
                 completed,
                 inProgress,
                 overdue,
                 next == null ? null : TaskResponse.from(next),
-                application.getTasks().stream()
+                application.getTimelineTasks().stream()
                         .sorted(Comparator.comparing(Task::getDueDate)
                                 .thenComparing(Task::getTitle))
                         .map(TaskResponse::from)

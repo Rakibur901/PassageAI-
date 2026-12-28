@@ -8,9 +8,12 @@ import com.PassageAI.backend.dto.DocumentCheckResponse;
 import com.PassageAI.backend.dto.PageResponse;
 import com.PassageAI.backend.dto.ReadinessReviewResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
+import com.PassageAI.backend.dto.TravelPlanRequest;
+import com.PassageAI.backend.dto.TravelPlanResponse;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.ApplicationService;
 import com.PassageAI.backend.service.DocumentValidationService;
+import com.PassageAI.backend.service.PlanningService;
 import com.PassageAI.backend.service.ReadinessReviewService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -39,13 +42,16 @@ public class ApplicationController {
     private final ApplicationService applicationService;
     private final DocumentValidationService documentValidationService;
     private final ReadinessReviewService readinessReviewService;
+    private final PlanningService planningService;
 
     public ApplicationController(ApplicationService applicationService,
                                  DocumentValidationService documentValidationService,
-                                 ReadinessReviewService readinessReviewService) {
+                                 ReadinessReviewService readinessReviewService,
+                                 PlanningService planningService) {
         this.applicationService = applicationService;
         this.documentValidationService = documentValidationService;
         this.readinessReviewService = readinessReviewService;
+        this.planningService = planningService;
     }
 
     @PostMapping
@@ -109,5 +115,21 @@ public class ApplicationController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
         return applicationService.regenerateTimeline(principal.id(), id);
+    }
+
+    /** F19 departure checklist; its tasks are empty until the plan is created. */
+    @GetMapping("/{id}/departure-plan")
+    public TravelPlanResponse departurePlan(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id) {
+        return planningService.departurePlan(principal.id(), id);
+    }
+
+    @PostMapping("/{id}/departure-plan")
+    public TravelPlanResponse saveDeparturePlan(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody TravelPlanRequest request) {
+        return planningService.saveDeparturePlan(principal.id(), id, request.date());
     }
 }

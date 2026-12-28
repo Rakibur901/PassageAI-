@@ -30,10 +30,10 @@ public record ApplicationSummaryResponse(
         Instant updatedAt) {
 
     public static ApplicationSummaryResponse from(Application application) {
-        long completed = application.getTasks().stream()
+        long completed = application.getTimelineTasks().stream()
                 .filter(task -> task.getStatus() == TaskStatus.DONE)
                 .count();
-        Optional<Task> nextTask = application.getTasks().stream()
+        Optional<Task> nextTask = application.getTimelineTasks().stream()
                 .filter(task -> task.getStatus() != TaskStatus.DONE)
                 .min(Comparator.comparing(Task::getDueDate).thenComparing(Task::getTitle));
         return new ApplicationSummaryResponse(
@@ -45,7 +45,7 @@ public record ApplicationSummaryResponse(
                 application.getTargetIntake(),
                 application.getStatus(),
                 application.calculateProgress(),
-                application.getTasks().size(),
+                application.getTimelineTasks().size(),
                 (int) completed,
                 application.getTargetDate(),
                 nextTask.map(Task::getTitle).orElse(null),

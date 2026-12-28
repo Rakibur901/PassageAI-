@@ -24,7 +24,7 @@ public record ApplicationDetailResponse(
         TimelineResponse timeline) {
 
     public static ApplicationDetailResponse from(Application application) {
-        long completed = application.getTasks().stream()
+        long completed = application.getTimelineTasks().stream()
                 .filter(task -> task.getStatus() == TaskStatus.DONE)
                 .count();
         return new ApplicationDetailResponse(
@@ -36,7 +36,7 @@ public record ApplicationDetailResponse(
                 application.getTargetIntake(),
                 application.getStatus(),
                 application.calculateProgress(),
-                application.getTasks().size(),
+                application.getTimelineTasks().size(),
                 (int) completed,
                 application.getSubmittedAt(),
                 application.getCreatedAt(),

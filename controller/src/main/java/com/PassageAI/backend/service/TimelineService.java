@@ -92,7 +92,7 @@ public class TimelineService {
             timeline.regenerate(today, targetDate);
         }
 
-        application.clearTasks();
+        application.clearTimelineTasks();
         timeline.clearTasks();
 
         for (TaskSpec spec : TASKS) {
