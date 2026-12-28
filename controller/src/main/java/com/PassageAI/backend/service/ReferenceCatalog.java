@@ -3,6 +3,8 @@ package com.PassageAI.backend.service;
 import com.PassageAI.backend.dto.FieldChange;
 import com.PassageAI.backend.dto.HospitalRequest;
 import com.PassageAI.backend.dto.OccupationRequest;
+import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.ReferenceLabel;
 import com.PassageAI.backend.dto.ScholarshipRequest;
 import com.PassageAI.backend.dto.UniversityRequest;
 import com.PassageAI.backend.dto.VisaRequirementRequest;
@@ -40,7 +42,8 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Connects a collected JSON record to the matching admin request, so F23 reuses
  * the validation and the create/update rules of {@link AdminReferenceService}
- * for every data type instead of having its own.
+ * for every data type instead of having its own. F24 uses it to list and name
+ * records of any type.
  */
 @Component
 public class ReferenceCatalog {
@@ -66,26 +69,31 @@ public class ReferenceCatalog {
         entries.put(ReferenceDataType.UNIVERSITY, new Entry<>(
                 UniversityRequest.class, "name", "country",
                 universities::findFirstByNameIgnoreCaseAndCountryIgnoreCase,
+                admin::listUniversities,
                 admin::getUniversity,
                 request -> admin.createUniversity(request).id(), admin::updateUniversity));
         entries.put(ReferenceDataType.SCHOLARSHIP, new Entry<>(
                 ScholarshipRequest.class, "name", "provider",
                 scholarships::findFirstByNameIgnoreCaseAndProviderIgnoreCase,
+                admin::listScholarships,
                 admin::getScholarship,
                 request -> admin.createScholarship(request).id(), admin::updateScholarship));
         entries.put(ReferenceDataType.OCCUPATION, new Entry<>(
                 OccupationRequest.class, "title", "country",
                 occupations::findFirstByTitleIgnoreCaseAndCountryIgnoreCase,
+                admin::listOccupations,
                 admin::getOccupation,
                 request -> admin.createOccupation(request).id(), admin::updateOccupation));
         entries.put(ReferenceDataType.HOSPITAL, new Entry<>(
                 HospitalRequest.class, "name", "city",
                 hospitals::findFirstByNameIgnoreCaseAndCityIgnoreCase,
+                admin::listHospitals,
                 admin::getHospital,
                 request -> admin.createHospital(request).id(), admin::updateHospital));
         entries.put(ReferenceDataType.VISA_REQUIREMENT, new Entry<>(
                 VisaRequirementRequest.class, "country", "visaType",
                 visaRequirements::findFirstByCountryIgnoreCaseAndVisaTypeIgnoreCase,
+                admin::listVisaRequirements,
                 admin::getVisaRequirement,
                 request -> admin.createVisaRequirement(request).id(),
                 admin::updateVisaRequirement));
@@ -125,6 +133,28 @@ public class ReferenceCatalog {
         return entries.get(type).apply((ObjectNode) objectMapper.readTree(payload));
     }
 
+    /** One page of live records of a type, optionally filtered by {@code q}. */
+    public PageResponse<ReferenceLabel> list(ReferenceDataType type, int page, int size,
+                                             String q) {
+        Entry<?> entry = entries.get(type);
+        PageResponse<?> records = entry.list.fetch(page, size, q);
+        return new PageResponse<>(
+                records.content().stream().map(entry::label).toList(),
+                records.page(), records.size(), records.totalItems(),
+                records.totalPages(), records.first(), records.last());
+    }
+
+    /** Names one live record, or throws a 404 when it does not exist. */
+    public ReferenceLabel get(ReferenceDataType type, UUID id) {
+        Entry<?> entry = entries.get(type);
+        return entry.label(entry.current.apply(id));
+    }
+
+    @FunctionalInterface
+    private interface Lister {
+        PageResponse<?> fetch(int page, int size, String q);
+    }
+
     /** A record read from a source, before it is compared with live data. */
     public record CollectedRecord(String key, String label, String payload) {
     }
@@ -139,21 +169,30 @@ public class ReferenceCatalog {
         private final String firstKey;
         private final String secondKey;
         private final BiFunction<String, String, Optional<? extends BaseEntity>> find;
+        private final Lister list;
         private final Function<UUID, Object> current;
         private final Function<Q, UUID> create;
         private final BiConsumer<UUID, Q> update;
 
         private Entry(Class<Q> requestType, String firstKey, String secondKey,
                       BiFunction<String, String, Optional<? extends BaseEntity>> find,
+                      Lister list,
                       Function<UUID, Object> current,
                       Function<Q, UUID> create, BiConsumer<UUID, Q> update) {
             this.requestType = requestType;
             this.firstKey = firstKey;
             this.secondKey = secondKey;
             this.find = find;
+            this.list = list;
             this.current = current;
             this.create = create;
             this.update = update;
+        }
+
+        private ReferenceLabel label(Object response) {
+            JsonNode live = objectMapper.valueToTree(response);
+            return new ReferenceLabel(UUID.fromString(live.get("id").asString()),
+                    text(live.get(firstKey)) + ", " + text(live.get(secondKey)));
         }
 
         private String firstKey() {

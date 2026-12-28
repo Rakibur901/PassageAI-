@@ -8,6 +8,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.PassageAI.backend.dto.CollectedUpdateResponse;
@@ -71,6 +72,8 @@ class DataCollectionServiceTest {
     @Mock
     private AdminReferenceService admin;
     @Mock
+    private VerificationService verificationService;
+    @Mock
     private UniversityRepository universities;
 
     private final List<CollectedUpdate> stored = new ArrayList<>();
@@ -86,7 +89,7 @@ class DataCollectionServiceTest {
                 mock(HospitalRepository.class), mock(VisaRequirementRepository.class),
                 mapper, Validation.buildDefaultValidatorFactory().getValidator());
         service = new DataCollectionService(sourceRepository, updateRepository,
-                userRepository, sourceFetcher, catalog, mapper,
+                userRepository, sourceFetcher, catalog, verificationService, mapper,
                 Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class));
 
         source = new ReferenceSource("Feed", "https://example.com/feed.json",
@@ -163,6 +166,8 @@ class DataCollectionServiceTest {
         assertThat(request.getValue().description()).isEqualTo("Edited by an admin");
         assertThat(stored.getFirst().getStatus()).isEqualTo(CollectedUpdateStatus.APPROVED);
         assertThat(stored.getFirst().getTargetId()).isEqualTo(university.getId());
+        verify(verificationService).recordApproval(eq(ReferenceDataType.UNIVERSITY),
+                eq(university.getId()), eq(source), any());
     }
 
     @Test
@@ -186,6 +191,7 @@ class DataCollectionServiceTest {
         assertThat(stored).hasSize(1);
         assertThat(collect(LIVE.formatted(30)).waitingForReview()).isEqualTo(1);
         assertThat(stored).hasSize(2);
+        verifyNoInteractions(verificationService);
     }
 
     @Test

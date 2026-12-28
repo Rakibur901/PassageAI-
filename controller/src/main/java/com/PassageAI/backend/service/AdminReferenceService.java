@@ -20,6 +20,7 @@ import com.PassageAI.backend.entity.Department;
 import com.PassageAI.backend.entity.Hospital;
 import com.PassageAI.backend.entity.Occupation;
 import com.PassageAI.backend.entity.Program;
+import com.PassageAI.backend.entity.ReferenceDataType;
 import com.PassageAI.backend.entity.Scholarship;
 import com.PassageAI.backend.entity.University;
 import com.PassageAI.backend.entity.VisaRequirement;
@@ -31,6 +32,7 @@ import com.PassageAI.backend.repository.OccupationRepository;
 import com.PassageAI.backend.repository.ProgramRepository;
 import com.PassageAI.backend.repository.ScholarshipRepository;
 import com.PassageAI.backend.repository.UniversityRepository;
+import com.PassageAI.backend.repository.VerificationRecordRepository;
 import com.PassageAI.backend.repository.VisaRequirementRepository;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -57,6 +59,7 @@ public class AdminReferenceService {
     private final HospitalRepository hospitalRepository;
     private final DepartmentRepository departmentRepository;
     private final VisaRequirementRepository visaRequirementRepository;
+    private final VerificationRecordRepository verificationRepository;
 
     public AdminReferenceService(UniversityRepository universityRepository,
                                  ProgramRepository programRepository,
@@ -64,7 +67,8 @@ public class AdminReferenceService {
                                  OccupationRepository occupationRepository,
                                  HospitalRepository hospitalRepository,
                                  DepartmentRepository departmentRepository,
-                                 VisaRequirementRepository visaRequirementRepository) {
+                                 VisaRequirementRepository visaRequirementRepository,
+                                 VerificationRecordRepository verificationRepository) {
         this.universityRepository = universityRepository;
         this.programRepository = programRepository;
         this.scholarshipRepository = scholarshipRepository;
@@ -72,6 +76,7 @@ public class AdminReferenceService {
         this.hospitalRepository = hospitalRepository;
         this.departmentRepository = departmentRepository;
         this.visaRequirementRepository = visaRequirementRepository;
+        this.verificationRepository = verificationRepository;
     }
 
     @Transactional(readOnly = true)
@@ -133,6 +138,7 @@ public class AdminReferenceService {
     @Transactional
     public void deleteUniversity(UUID id) {
         universityRepository.delete(findUniversity(id));
+        verificationRepository.deleteByTargetTypeAndTargetId(ReferenceDataType.UNIVERSITY, id);
     }
 
     // -------------------------------------------------------------------- programs
@@ -251,6 +257,7 @@ public class AdminReferenceService {
     @Transactional
     public void deleteScholarship(UUID id) {
         scholarshipRepository.delete(findScholarship(id));
+        verificationRepository.deleteByTargetTypeAndTargetId(ReferenceDataType.SCHOLARSHIP, id);
     }
 
     // ----------------------------------------------------------------- occupations
@@ -306,6 +313,7 @@ public class AdminReferenceService {
     @Transactional
     public void deleteOccupation(UUID id) {
         occupationRepository.delete(findOccupation(id));
+        verificationRepository.deleteByTargetTypeAndTargetId(ReferenceDataType.OCCUPATION, id);
     }
 
     // ------------------------------------------------------------------- hospitals
@@ -351,6 +359,7 @@ public class AdminReferenceService {
     @Transactional
     public void deleteHospital(UUID id) {
         hospitalRepository.delete(findHospital(id));
+        verificationRepository.deleteByTargetTypeAndTargetId(ReferenceDataType.HOSPITAL, id);
     }
 
     // ----------------------------------------------------------------- departments
@@ -445,6 +454,7 @@ public class AdminReferenceService {
     @Transactional
     public void deleteVisaRequirement(UUID id) {
         visaRequirementRepository.delete(findVisaRequirement(id));
+        verificationRepository.deleteByTargetTypeAndTargetId(ReferenceDataType.VISA_REQUIREMENT, id);
     }
 
     // -------------------------------------------------------------------- helpers
