@@ -1,4 +1,5 @@
 import {
+  AirplaneLandingIcon,
   AirplaneTakeoffIcon,
   ArrowRightIcon,
   BellIcon,
@@ -130,6 +131,12 @@ const tools = [
     icon: AirplaneTakeoffIcon,
     title: 'Departure plan',
     description: 'Prepare flights, housing, money and papers before you leave.',
+  },
+  {
+    to: '/arrival',
+    icon: AirplaneLandingIcon,
+    title: 'Arrival plan',
+    description: 'Settle in with a checklist for your first two weeks.',
   },
   {
     to: '/universities',
