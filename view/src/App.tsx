@@ -1,76 +1,182 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
-import { AdminDashboard } from '@/pages/AdminDashboard'
-import { ApplicationTrackingPage } from '@/pages/ApplicationTrackingPage'
-import { AppointmentPage } from '@/pages/AppointmentPage'
-import { CareerPage } from '@/pages/CareerPage'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { DocumentGeneratorPage } from '@/pages/DocumentGeneratorPage'
-import { DocumentPage } from '@/pages/DocumentPage'
-import { DocumentValidationPage } from '@/pages/DocumentValidationPage'
-import { FinancialAssessmentPage } from '@/pages/FinancialAssessmentPage'
-import { FinancialPlanningPage } from '@/pages/FinancialPlanningPage'
-import { HospitalPage } from '@/pages/HospitalPage'
-import { InterviewPage } from '@/pages/InterviewPage'
+import { PageErrorBoundary } from '@/components/layout/PageErrorBoundary'
+import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { LandingPage } from '@/pages/LandingPage'
-import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
-import { LoginPage } from '@/pages/LoginPage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { ProfilePage } from '@/pages/ProfilePage'
-import { ReadinessPage } from '@/pages/ReadinessPage'
-import { RegisterPage } from '@/pages/RegisterPage'
-import { ReminderPage } from '@/pages/ReminderPage'
-import { ScholarshipPage } from '@/pages/ScholarshipPage'
-import { TimelinePage } from '@/pages/TimelinePage'
-import { UniversityPage } from '@/pages/UniversityPage'
-import { VisaRiskPage } from '@/pages/VisaRiskPage'
 import { AdminRoute } from '@/routes/AdminRoute'
 import { ApplicantRoute } from '@/routes/ApplicantRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 
+// Each page is its own chunk; only the landing page ships in the first download.
+const AdminDashboard = lazy(() =>
+  import('@/pages/AdminDashboard').then((page) => ({
+    default: page.AdminDashboard,
+  })),
+)
+const ApplicationTrackingPage = lazy(() =>
+  import('@/pages/ApplicationTrackingPage').then((page) => ({
+    default: page.ApplicationTrackingPage,
+  })),
+)
+const AppointmentPage = lazy(() =>
+  import('@/pages/AppointmentPage').then((page) => ({
+    default: page.AppointmentPage,
+  })),
+)
+const CareerPage = lazy(() =>
+  import('@/pages/CareerPage').then((page) => ({
+    default: page.CareerPage,
+  })),
+)
+const DashboardPage = lazy(() =>
+  import('@/pages/DashboardPage').then((page) => ({
+    default: page.DashboardPage,
+  })),
+)
+const DocumentGeneratorPage = lazy(() =>
+  import('@/pages/DocumentGeneratorPage').then((page) => ({
+    default: page.DocumentGeneratorPage,
+  })),
+)
+const DocumentPage = lazy(() =>
+  import('@/pages/DocumentPage').then((page) => ({
+    default: page.DocumentPage,
+  })),
+)
+const DocumentValidationPage = lazy(() =>
+  import('@/pages/DocumentValidationPage').then((page) => ({
+    default: page.DocumentValidationPage,
+  })),
+)
+const FinancialAssessmentPage = lazy(() =>
+  import('@/pages/FinancialAssessmentPage').then((page) => ({
+    default: page.FinancialAssessmentPage,
+  })),
+)
+const FinancialPlanningPage = lazy(() =>
+  import('@/pages/FinancialPlanningPage').then((page) => ({
+    default: page.FinancialPlanningPage,
+  })),
+)
+const HospitalPage = lazy(() =>
+  import('@/pages/HospitalPage').then((page) => ({
+    default: page.HospitalPage,
+  })),
+)
+const InterviewPage = lazy(() =>
+  import('@/pages/InterviewPage').then((page) => ({
+    default: page.InterviewPage,
+  })),
+)
+const PrivacyPage = lazy(() =>
+  import('@/pages/LegalPage').then((page) => ({
+    default: page.PrivacyPage,
+  })),
+)
+const TermsPage = lazy(() =>
+  import('@/pages/LegalPage').then((page) => ({
+    default: page.TermsPage,
+  })),
+)
+const LoginPage = lazy(() =>
+  import('@/pages/LoginPage').then((page) => ({
+    default: page.LoginPage,
+  })),
+)
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((page) => ({
+    default: page.NotFoundPage,
+  })),
+)
+const ProfilePage = lazy(() =>
+  import('@/pages/ProfilePage').then((page) => ({
+    default: page.ProfilePage,
+  })),
+)
+const ReadinessPage = lazy(() =>
+  import('@/pages/ReadinessPage').then((page) => ({
+    default: page.ReadinessPage,
+  })),
+)
+const RegisterPage = lazy(() =>
+  import('@/pages/RegisterPage').then((page) => ({
+    default: page.RegisterPage,
+  })),
+)
+const ReminderPage = lazy(() =>
+  import('@/pages/ReminderPage').then((page) => ({
+    default: page.ReminderPage,
+  })),
+)
+const ScholarshipPage = lazy(() =>
+  import('@/pages/ScholarshipPage').then((page) => ({
+    default: page.ScholarshipPage,
+  })),
+)
+const TimelinePage = lazy(() =>
+  import('@/pages/TimelinePage').then((page) => ({
+    default: page.TimelinePage,
+  })),
+)
+const UniversityPage = lazy(() =>
+  import('@/pages/UniversityPage').then((page) => ({
+    default: page.UniversityPage,
+  })),
+)
+const VisaRiskPage = lazy(() =>
+  import('@/pages/VisaRiskPage').then((page) => ({
+    default: page.VisaRiskPage,
+  })),
+)
+
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/terms" element={<TermsPage />} />
+    <PageErrorBoundary>
+      <Suspense fallback={<PageSkeleton />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
 
-      <Route element={<ProtectedRoute />}>
-        <Route element={<ApplicantRoute />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/timeline" element={<TimelinePage />} />
-          <Route path="/tracking" element={<ApplicationTrackingPage />} />
-          <Route path="/financial-plan" element={<FinancialPlanningPage />} />
-          <Route
-            path="/financial-assessment"
-            element={<FinancialAssessmentPage />}
-          />
-          <Route path="/readiness" element={<ReadinessPage />} />
-          <Route path="/visa-risk" element={<VisaRiskPage />} />
-          <Route path="/interview" element={<InterviewPage />} />
-          <Route path="/reminders" element={<ReminderPage />} />
-          <Route path="/appointments" element={<AppointmentPage />} />
-          <Route path="/documents" element={<DocumentPage />} />
-          <Route path="/document-check" element={<DocumentValidationPage />} />
-          <Route
-            path="/document-generator"
-            element={<DocumentGeneratorPage />}
-          />
-        </Route>
-        <Route path="/careers" element={<CareerPage />} />
-        <Route path="/universities" element={<UniversityPage />} />
-        <Route path="/scholarships" element={<ScholarshipPage />} />
-        <Route path="/hospitals" element={<HospitalPage />} />
-        <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminDashboard />} />
-        </Route>
-      </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route element={<ApplicantRoute />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/timeline" element={<TimelinePage />} />
+              <Route path="/tracking" element={<ApplicationTrackingPage />} />
+              <Route path="/financial-plan" element={<FinancialPlanningPage />} />
+              <Route
+                path="/financial-assessment"
+                element={<FinancialAssessmentPage />}
+              />
+              <Route path="/readiness" element={<ReadinessPage />} />
+              <Route path="/visa-risk" element={<VisaRiskPage />} />
+              <Route path="/interview" element={<InterviewPage />} />
+              <Route path="/reminders" element={<ReminderPage />} />
+              <Route path="/appointments" element={<AppointmentPage />} />
+              <Route path="/documents" element={<DocumentPage />} />
+              <Route path="/document-check" element={<DocumentValidationPage />} />
+              <Route
+                path="/document-generator"
+                element={<DocumentGeneratorPage />}
+              />
+            </Route>
+            <Route path="/careers" element={<CareerPage />} />
+            <Route path="/universities" element={<UniversityPage />} />
+            <Route path="/scholarships" element={<ScholarshipPage />} />
+            <Route path="/hospitals" element={<HospitalPage />} />
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+            </Route>
+          </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </PageErrorBoundary>
   )
 }
 
