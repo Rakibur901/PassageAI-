@@ -15,6 +15,7 @@ import {
   ListChecksIcon,
   MagicWandIcon,
   PiggyBankIcon,
+  SealCheckIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
 } from '@phosphor-icons/react'
@@ -98,6 +99,12 @@ const tools = [
     icon: ShieldWarningIcon,
     title: 'Visa risk',
     description: 'Run a rule-based check and see what needs attention.',
+  },
+  {
+    to: '/readiness-review',
+    icon: SealCheckIcon,
+    title: 'Final review',
+    description: 'See blockers and warnings before you submit an application.',
   },
   {
     to: '/interview',
