@@ -261,9 +261,9 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] React `DeparturePlanningPage` reuses the task list component from F18
 
 **F20 Arrival Planning**
-- [ ] Task templates (category `ARRIVAL`) generated for an application
-- [ ] Checklist for accommodation, transport, registration and essential services
-- [ ] React `ArrivalPlanningPage` reuses the task list component from F18
+- [x] Task templates (category `ARRIVAL`) generated for an application
+- [x] Checklist for accommodation, transport, registration and essential services
+- [x] React `ArrivalPlanningPage` reuses the task list component from F18
 
 **F23 Automated Information Collection**
 - [ ] Flyway `V17`: `reference_sources`
