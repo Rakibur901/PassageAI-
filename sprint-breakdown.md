@@ -30,9 +30,9 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
 | `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
 | `V12` | `financial_plans` | F12 | applied |
-| `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | in repo, auto-applies on next start |
-| `V14` | `generated_documents` | F11 | in repo, auto-applies on next start |
-| `V15` | `interview_sessions`, `interview_messages` | F15 | in repo, auto-applies on next start |
+| `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | applied |
+| `V14` | `generated_documents` | F11 | applied |
+| `V15` | `interview_sessions`, `interview_messages` | F15 | applied |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
