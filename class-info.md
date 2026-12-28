@@ -699,12 +699,6 @@ InterviewController                /api/applications/{id}/interviews       (F15)
   POST /api/interviews/{id}/finish
 ```
 
-### Planned (not built yet)
-
-```
-AdminController                    GET/PATCH /api/admin/verifications                  (F24)
-```
-
 ## 8. Services
 
 ### Built

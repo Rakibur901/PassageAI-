@@ -35,10 +35,10 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V15` | `interview_sessions`, `interview_messages` | F15 | applied |
 | `V16` | `applications` travel dates (`departure_date`, `arrival_date`) | F19, F20 | in repo, auto-applies on next start |
 | `V17` | `reference_sources`, `collected_updates` | F23 | in repo, auto-applies on next start |
-| `V18` | `verification_records` | F24 | planned |
+| `V18` | `verification_records` | F24 | in repo, auto-applies on next start |
 | `V19` | `users.last_login_at` | F22 | planned |
 
-**Next free number is `V18`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V19`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -272,9 +272,10 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] React `AdminSourcesPage` (own page under `/admin/sources`, not a tab of `AdminDashboard`)
 
 **F24 Information Source Verification**
-- [ ] Flyway `V18`: `verification_records`
-- [ ] Track source URL, last retrieved date, verification status, who verified
-- [ ] Admin screen to mark data verified or outdated
+- [x] Flyway `V18`: `verification_records`
+- [x] Track source URL, last retrieved date, verification status, who verified
+- [x] Admin screen to mark data verified or outdated (`AdminVerificationPage`)
+- [x] Daily job marks checks older than 180 days outdated
 
 **F22 Platform Usage Monitoring**
 - [ ] Counts: users, applications by status, documents, active users

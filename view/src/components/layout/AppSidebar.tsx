@@ -148,6 +148,11 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                 label: 'Data sources',
                 icon: DatabaseIcon,
               },
+              {
+                to: '/admin/verification',
+                label: 'Verification',
+                icon: SealCheckIcon,
+              },
             ] satisfies MenuItem[],
           },
           { title: 'Reference data', items: exploreItems },

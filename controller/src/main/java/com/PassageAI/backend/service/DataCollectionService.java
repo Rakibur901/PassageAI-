@@ -53,6 +53,7 @@ public class DataCollectionService {
     private final UserRepository userRepository;
     private final SourceFetcher sourceFetcher;
     private final ReferenceCatalog catalog;
+    private final VerificationService verificationService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -62,6 +63,7 @@ public class DataCollectionService {
                                  UserRepository userRepository,
                                  SourceFetcher sourceFetcher,
                                  ReferenceCatalog catalog,
+                                 VerificationService verificationService,
                                  ObjectMapper objectMapper,
                                  Clock clock,
                                  PlatformTransactionManager transactionManager) {
@@ -70,6 +72,7 @@ public class DataCollectionService {
         this.userRepository = userRepository;
         this.sourceFetcher = sourceFetcher;
         this.catalog = catalog;
+        this.verificationService = verificationService;
         this.objectMapper = objectMapper;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactionManager);
@@ -246,6 +249,8 @@ public class DataCollectionService {
             UUID targetId = catalog.apply(
                     update.getSource().getDataType(), update.getPayload());
             update.approve(targetId, reviewer, now);
+            verificationService.recordApproval(update.getSource().getDataType(),
+                    targetId, update.getSource(), reviewer);
         } else {
             update.reject(reviewer, now);
         }
