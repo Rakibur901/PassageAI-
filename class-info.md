@@ -357,6 +357,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - targetIntake: String               │
 │ - status: ApplicationStatus          │
 │ - submittedAt: Instant               │
+│ - departureDate: LocalDate           │
+│ - arrivalDate: LocalDate             │
 │ - timeline: Timeline                 │
 │ - tasks: List<Task>                  │
 ├──────────────────────────────────────┤
@@ -640,6 +642,7 @@ ApplicationController              /api/applications          (F7, F10, F18)
   POST /{id}/timeline    GET /{id}/timeline
   GET /{id}/document-check           (F10)
   GET /{id}/readiness-review         (F16)
+  GET, POST /{id}/departure-plan     (F19)
 
 TaskController                     /api/tasks                 (F18)
   PATCH /{id}/status
@@ -674,8 +677,7 @@ InterviewController                /api/applications/{id}/interviews       (F15)
 ### Planned (not built yet)
 
 ```
-ApplicationController              GET/POST /api/applications/{id}/departure-plan      (F19)
-                                   GET/POST /api/applications/{id}/arrival-plan        (F20)
+ApplicationController              GET/POST /api/applications/{id}/arrival-plan        (F20)
 
 AdminController                    CRUD /api/admin/sources                             (F23)
                                    POST /api/admin/sources/{id}/collect                (F23)
@@ -711,6 +713,7 @@ AdminReferenceService     admin CRUD for reference entities
 FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
 ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
 VisaRiskService           assess(userId, applicationId), latest(...), findLatest(...)  (F14)
+PlanningService           departurePlan(), saveDeparturePlan()                (F19)
 ReadinessReviewService    buildReview(userId, applicationId)   combines F2/F10/F13/F14/F18  (F16)
 AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
 DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
@@ -720,7 +723,7 @@ InterviewService          start(), answer(), finish(), get(), list() → uses Ai
 ### Planned
 
 ```
-PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
+PlanningService           arrivalPlan(), saveArrivalPlan()                             (F20)
 DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
 VerificationService       verify(), markOutdated()                                    (F24)
 UsageStatsService         buildStats()                                                 (F22)
