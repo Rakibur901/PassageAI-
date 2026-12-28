@@ -14,9 +14,11 @@ import com.PassageAI.backend.dto.ScholarshipRequest;
 import com.PassageAI.backend.dto.ScholarshipResponse;
 import com.PassageAI.backend.dto.UniversityRequest;
 import com.PassageAI.backend.dto.UniversityResponse;
+import com.PassageAI.backend.dto.UsageStatsResponse;
 import com.PassageAI.backend.dto.VisaRequirementRequest;
 import com.PassageAI.backend.dto.VisaRequirementResponse;
 import com.PassageAI.backend.service.AdminReferenceService;
+import com.PassageAI.backend.service.UsageStatsService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -47,14 +49,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final AdminReferenceService adminReferenceService;
+    private final UsageStatsService usageStatsService;
 
-    public AdminController(AdminReferenceService adminReferenceService) {
+    public AdminController(AdminReferenceService adminReferenceService,
+                           UsageStatsService usageStatsService) {
         this.adminReferenceService = adminReferenceService;
+        this.usageStatsService = usageStatsService;
     }
 
     @GetMapping("/stats")
     public AdminStatsResponse stats() {
         return adminReferenceService.stats();
+    }
+
+    /** Platform usage counts (F22). */
+    @GetMapping("/usage")
+    public UsageStatsResponse usage() {
+        return usageStatsService.buildStats();
     }
 
     // ---------------------------------------------------------------- universities

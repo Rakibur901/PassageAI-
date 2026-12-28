@@ -9,6 +9,8 @@ import com.PassageAI.backend.exception.ApiException;
 import com.PassageAI.backend.repository.UserRepository;
 import com.PassageAI.backend.security.JwtService;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,13 +25,16 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final Clock clock;
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.clock = clock;
     }
 
     @Transactional
@@ -44,12 +49,13 @@ public class AuthService {
         }
 
         User user = new User(email, passwordEncoder.encode(request.password()), Role.APPLICANT);
+        user.recordLogin(Instant.now(clock));
         userRepository.save(user);
 
         return AuthResponse.bearer(jwtService.generateToken(user), user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         String email = normalizeEmail(request.email());
 
@@ -60,6 +66,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
+        user.recordLogin(Instant.now(clock));
         return AuthResponse.bearer(jwtService.generateToken(user), user);
     }
 
