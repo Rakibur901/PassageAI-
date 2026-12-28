@@ -1,0 +1,24 @@
+import type { TravelPlan } from '@/types/travelPlan'
+
+import { api } from './client'
+
+export async function getDeparturePlan(
+  applicationId: string,
+): Promise<TravelPlan> {
+  const { data } = await api.get<TravelPlan>(
+    `/applications/${applicationId}/departure-plan`,
+  )
+  return data
+}
+
+/** Creates the plan, or moves its tasks when the date changed. */
+export async function saveDeparturePlan(
+  applicationId: string,
+  date: string,
+): Promise<TravelPlan> {
+  const { data } = await api.post<TravelPlan>(
+    `/applications/${applicationId}/departure-plan`,
+    { date },
+  )
+  return data
+}

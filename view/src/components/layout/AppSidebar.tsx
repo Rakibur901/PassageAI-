@@ -1,4 +1,5 @@
 import {
+  AirplaneTakeoffIcon,
   BellIcon,
   BriefcaseIcon,
   CalculatorIcon,
@@ -53,6 +54,7 @@ const workspaceItems: MenuItem[] = [
     label: 'Document generator',
     icon: MagicWandIcon,
   },
+  { to: '/departure', label: 'Departure plan', icon: AirplaneTakeoffIcon },
   { to: '/reminders', label: 'Reminders', icon: BellIcon },
   { to: '/appointments', label: 'Appointments', icon: CalendarCheckIcon },
 ]
