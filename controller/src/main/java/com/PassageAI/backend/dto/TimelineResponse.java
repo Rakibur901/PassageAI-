@@ -25,7 +25,7 @@ public record TimelineResponse(
         if (timeline == null) {
             return null;
         }
-        List<TaskResponse> tasks = application.getTasks().stream()
+        List<TaskResponse> tasks = application.getTimelineTasks().stream()
                 .sorted(Comparator.comparing(Task::getDueDate).thenComparing(Task::getTitle))
                 .map(TaskResponse::from)
                 .toList();
