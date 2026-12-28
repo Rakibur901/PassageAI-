@@ -36,6 +36,9 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
     protected User() {
         // Required by JPA.
     }
@@ -53,6 +56,10 @@ public class User {
         }
     }
 
+    public void recordLogin(Instant loginAt) {
+        this.lastLoginAt = loginAt;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -67,6 +74,10 @@ public class User {
 
     public Role getRole() {
         return role;
+    }
+
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
     }
 
     public Instant getCreatedAt() {

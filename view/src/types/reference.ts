@@ -1,3 +1,5 @@
+import type { ApplicationStatus } from '@/types/application'
+import type { VerificationStatus } from '@/types/verification'
 import type { DegreeLevel } from './applicant'
 
 export type { DegreeLevel }
@@ -128,6 +130,17 @@ export interface AdminStats {
   hospitals: number
   departments: number
   visaRequirements: number
+}
+
+/** Platform usage counts (F22). Every status is present, including zeros. */
+export interface UsageStats {
+  totalUsers: number
+  activeUsers: number
+  activeWindowDays: number
+  totalApplications: number
+  applicationsByStatus: Record<ApplicationStatus, number>
+  documentsUploaded: number
+  referenceRecordsByVerification: Record<VerificationStatus, number>
 }
 
 /** The admin table is config-driven, so rows are read by column key. */

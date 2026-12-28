@@ -19,6 +19,7 @@ import {
   RESOURCE_LIST,
   type Lookups,
 } from '@/components/admin/resource-config'
+import { UsageOverview } from '@/components/admin/UsageOverview'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -242,12 +243,24 @@ export function AdminDashboard() {
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
         <header className="max-w-[720px] space-y-2">
           <p className="caption-3 text-brand-600">Admin</p>
-          <h1 className="heading-4 text-balance">Reference data</h1>
+          <h1 className="heading-4 text-balance">Admin dashboard</h1>
           <p className="body-3 text-muted-foreground">
-            Everything the search features read from. Changes go live for
-            applicants as soon as you save.
+            How the platform is used, and the data its search features read
+            from.
           </p>
         </header>
+
+        <section className="space-y-4">
+          <h2 className="title-1">Platform usage</h2>
+          <UsageOverview />
+        </section>
+
+        <div className="space-y-1">
+          <h2 className="title-1">Reference data</h2>
+          <p className="caption-2 text-muted-foreground">
+            Changes go live for applicants as soon as you save.
+          </p>
+        </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
           {statCards.map((card) => {
