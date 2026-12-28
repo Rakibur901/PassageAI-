@@ -91,7 +91,7 @@ PGPASSWORD="$DB_PASSWORD" psql "$URL" -U "$DB_USERNAME" -c \
 ## 4. Adding a migration
 
 1. Check the folder and the ledger in `sprint-breakdown.md`; take the next free
-   number. As of this writing that is **`V13`**.
+   number. As of this writing that is **`V16`**.
 2. Name it `V<number>__<snake_case_description>.sql`.
 3. Write plain PostgreSQL. No `IF EXISTS` needed on a fresh schema, but
    idempotent guards (`ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
@@ -227,6 +227,23 @@ jdbc:postgresql://<host>/<db>?sslmode=require&currentSchema=<your_name>
 migration chain is replayed from `V1` on every push**. A migration that only
 works because of a manual fix on the dev database will fail CI — that is
 intentional.
+
+Local tests never use `DB_URL` from `controller/.env`, so they cannot migrate the
+shared Neon database. They use a local PostgreSQL with the same settings as CI.
+Create it once:
+
+```bash
+docker run -d --name passageai-test-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_DB=passageai_test -e POSTGRES_USER=passageai \
+  -e POSTGRES_PASSWORD=passageai postgres:17
+```
+
+Later, `docker start passageai-test-db` is enough. If it is not running,
+`BackendApplicationTests` fails with "connection refused". After changing a
+migration you have not shared yet, recreate the container (`docker rm -f
+passageai-test-db`, then the command above) to replay the chain from `V1`.
+To use another test database, set `TEST_DB_URL`, `TEST_DB_USERNAME` and
+`TEST_DB_PASSWORD`; never point them at Neon.
 
 ---
 

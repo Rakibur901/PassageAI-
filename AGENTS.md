@@ -173,6 +173,7 @@ PassageAI/
 
 ```
 Backend     ./mvnw test                                # from repo root; runs model + controller tests
+            docker start passageai-test-db             # needed by the tests; first-time setup: docs/database-migrations.md section 7
             ./mvnw -pl controller -am spring-boot:run  # http://localhost:8080
 Frontend    cd view && npm install && npm run dev      # http://localhost:5173
             cd view && npm run build
