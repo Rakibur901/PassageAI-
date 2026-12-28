@@ -148,7 +148,9 @@ All entities below extend `BaseEntity` unless noted. `User` was written before t
 │ - passwordHash: String               │
 │ - role: Role                         │
 │ - createdAt: Instant                 │
+│ - lastLoginAt: Instant               │
 ├──────────────────────────────────────┤
+│ + recordLogin(at)                    │
 │ + getId(): UUID                      │
 │ + getEmail(): String                 │
 │ + getPasswordHash(): String          │
@@ -577,10 +579,13 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - status: VerificationStatus         │
 │ - verifiedAt: Instant                │
 │ - notes: String                      │
+├──────────────────────────────────────┤
+│ + check(status, admin, at, notes)    │
+│ + expire(notes)                      │
 └──────────────────────────────────────┘
 ```
 
-`UsageStats` (F22) is a DTO built from counts of users, applications, documents and verification records: `totalUsers`, `activeUsers`, `applicationsByStatus`, `documentsUploaded`.
+`UsageStatsResponse` (F22) is a DTO built from counts of users, applications, documents and verification records: `totalUsers`, `activeUsers`, `activeWindowDays`, `totalApplications`, `applicationsByStatus`, `documentsUploaded`, `referenceRecordsByVerification`.
 
 ## 6. Enumerations
 
@@ -652,13 +657,14 @@ CareerController                   /api/occupations           (F4)
 HealthcareController               /api/hospitals             (F5)
   GET ?city=&department=   GET /filters   GET /hospitals/{id}   GET /departments/compare?ids=
 
-AdminController                    /api/admin                 (F21, ADMIN only)
-  GET /stats
+AdminController                    /api/admin                 (F21, F22, ADMIN only)
+  GET /stats    GET /usage (F22)
   CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
 
-DataSourceController               /api/admin                 (F23, ADMIN only)
+DataSourceController               /api/admin                 (F23, F24, ADMIN only)
   GET, POST /sources    PUT, DELETE /sources/{id}    POST /sources/{id}/collect
   GET /collected-updates    PATCH /collected-updates/{id}
+  GET /verifications?type=  PATCH /verifications/{type}/{targetId}   (F24)
 
 ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
@@ -730,19 +736,14 @@ ReadinessService          calculateReadiness(userId) → ReadinessReport        
 VisaRiskService           assess(userId, applicationId), latest(...), findLatest(...)  (F14)
 PlanningService           departurePlan(), saveDeparturePlan() (F19), arrivalPlan(), saveArrivalPlan() (F20)
 DataCollectionService     source CRUD, collect(), collectDueSources() (scheduled), listPendingUpdates(), review()  (F23)
+UsageStatsService         buildStats()                                                 (F22)
+VerificationService       list(), check(), recordApproval(), expireOldChecks() (scheduled)  (F24)
 SourceFetcher             fetch(url) with size, time and private-address limits  (F23)
 ReferenceCatalog          maps a collected record to the admin request of its data type  (F23)
 ReadinessReviewService    buildReview(userId, applicationId)   combines F2/F10/F13/F14/F18  (F16)
 AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
 DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
 InterviewService          start(), answer(), finish(), get(), list() → uses AiClientService  (F15)
-```
-
-### Planned
-
-```
-VerificationService       verify(), markOutdated()                                    (F24)
-UsageStatsService         buildStats()                                                 (F22)
 ```
 
 ## 9. Repositories (Spring Data JPA)
@@ -769,7 +770,7 @@ GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
                             findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
 InterviewSessionRepository findByIdAndApplicationProfileUserId, findByApplicationIdAndApplicationProfileUserIdOrderByStartedAtDesc   (F15)
 ReferenceSourceRepository, CollectedUpdateRepository   (F23)
-VerificationRecordRepository
+VerificationRecordRepository findByTargetTypeAndTargetId, findByTargetTypeAndTargetIdIn   (F24)
 ```
 
 ## 10. Python AI service (FastAPI)

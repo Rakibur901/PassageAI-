@@ -10,7 +10,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 | 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
 | 2 (done) | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
 | 3 (done) | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
-| 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
+| 4 (features done) | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
 ## Migration ledger
 
@@ -36,9 +36,9 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V16` | `applications` travel dates (`departure_date`, `arrival_date`) | F19, F20 | in repo, auto-applies on next start |
 | `V17` | `reference_sources`, `collected_updates` | F23 | in repo, auto-applies on next start |
 | `V18` | `verification_records` | F24 | in repo, auto-applies on next start |
-| `V19` | `users.last_login_at` | F22 | planned |
+| `V19` | `users.last_login_at` | F22 | in repo, auto-applies on next start |
 
-**Next free number is `V19`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V20`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -278,10 +278,12 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Daily job marks checks older than 180 days outdated
 
 **F22 Platform Usage Monitoring**
-- [ ] Counts: users, applications by status, documents, active users
-- [ ] Charts on the admin dashboard
+- [x] Flyway `V19`: `users.last_login_at` (plan change: needed to count active users)
+- [x] Counts: users, applications by status, documents, active users
+- [x] Charts on the admin dashboard
 
 ### Release and wrap-up (reserve time for this)
+- [ ] Known gap: nothing moves an application past `IN_PROGRESS`. `SUBMITTED` and the later statuses exist, but there is no endpoint or button to set them
 - [ ] Bug fixing and end-to-end testing of the main user journey
 - [ ] Deployment of backend, frontend and the Python service
 - [ ] Final report, diagrams and demo preparation
