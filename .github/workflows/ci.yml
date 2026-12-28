@@ -62,6 +62,18 @@ jobs:
           cache: maven
       - run: ./mvnw --batch-mode verify
 
-  # The ai-service job is added in Sprint 3 together with F11/F15.
-  # Right now ai-service/ contains only info.text, so app/, tests/ and
-  # requirements.txt do not exist and any job here would always fail.
+  ai-service:
+    runs-on: ubuntu-latest
+    # No AI_API_KEY here: the tests use the deterministic local fallback.
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m unittest
