@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,11 +118,20 @@ public class VisaRiskService {
     /** Returns the newest saved assessment, or 404 before the first run. */
     @Transactional(readOnly = true)
     public VisaRiskResponse latest(UUID userId, UUID applicationId) {
-        requireOwnedApplication(userId, applicationId);
-        VisaRiskAssessment assessment = assessmentRepository
-                .findFirstByApplicationIdOrderByAssessedAtDesc(applicationId)
+        return findLatest(userId, applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("No assessment yet"));
-        return toResponse(assessment);
+    }
+
+    /**
+     * Same as {@link #latest}, but empty before the first run. F16 needs this:
+     * catching the 404 there would leave its own transaction rollback-only.
+     */
+    @Transactional(readOnly = true)
+    public Optional<VisaRiskResponse> findLatest(UUID userId, UUID applicationId) {
+        requireOwnedApplication(userId, applicationId);
+        return assessmentRepository
+                .findFirstByApplicationIdOrderByAssessedAtDesc(applicationId)
+                .map(VisaRiskService::toResponse);
     }
 
     /** Risk band for a 0-100 score. Package-private so boundaries are tested. */
