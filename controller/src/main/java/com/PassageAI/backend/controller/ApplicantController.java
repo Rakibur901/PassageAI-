@@ -3,10 +3,12 @@ package com.PassageAI.backend.controller;
 import com.PassageAI.backend.dto.ApplicantProfileResponse;
 import com.PassageAI.backend.dto.EducationRequest;
 import com.PassageAI.backend.dto.LanguageTestRequest;
+import com.PassageAI.backend.dto.ReadinessReport;
 import com.PassageAI.backend.dto.UpdateProfileRequest;
 import com.PassageAI.backend.dto.WorkExperienceRequest;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.ApplicantService;
+import com.PassageAI.backend.service.ReadinessService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -28,14 +30,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApplicantController {
 
     private final ApplicantService applicantService;
+    private final ReadinessService readinessService;
 
-    public ApplicantController(ApplicantService applicantService) {
+    public ApplicantController(ApplicantService applicantService,
+                               ReadinessService readinessService) {
         this.applicantService = applicantService;
+        this.readinessService = readinessService;
     }
 
     @GetMapping("/me")
     public ApplicantProfileResponse me(@AuthenticationPrincipal UserPrincipal principal) {
         return applicantService.getProfile(principal.id());
+    }
+
+    @GetMapping("/me/readiness")
+    public ReadinessReport readiness(@AuthenticationPrincipal UserPrincipal principal) {
+        return readinessService.calculateReadiness(principal.id());
     }
 
     @PutMapping("/me")

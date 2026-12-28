@@ -1,0 +1,107 @@
+package com.PassageAI.backend.service;
+
+import com.PassageAI.backend.dto.AiDocumentRequest;
+import com.PassageAI.backend.dto.AiDocumentResponse;
+import com.PassageAI.backend.dto.AiInterviewFeedbackResponse;
+import com.PassageAI.backend.dto.AiInterviewNextResponse;
+import com.PassageAI.backend.dto.AiInterviewRequest;
+import com.PassageAI.backend.exception.ApiException;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+
+/**
+ * The only gateway from Spring Boot to the Python AI service (F11, F15).
+ *
+ * <p>Timeouts are bounded by configuration and every provider failure becomes a
+ * clear {@link ApiException} instead of a stack trace. Requests are never logged
+ * because they contain personal profile data.</p>
+ */
+@Service
+public class AiClientService {
+
+    private final RestClient restClient;
+
+    @Autowired
+    public AiClientService(
+            @Value("${app.ai.base-url:http://localhost:8000}") String baseUrl,
+            @Value("${app.ai.connect-timeout-ms:3000}") long connectTimeoutMs,
+            @Value("${app.ai.read-timeout-ms:30000}") long readTimeoutMs) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
+        requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
+                .build();
+    }
+
+    /** Package-private constructor for tests using a bound RestClient. */
+    AiClientService(RestClient restClient) {
+        this.restClient = restClient;
+    }
+
+    /** Generates one document and returns its text. */
+    public String generateDocument(AiDocumentRequest request) {
+        AiDocumentResponse response =
+                post("/ai/documents/generate", request, AiDocumentResponse.class);
+        return requireText(response.content(), "The AI service returned an empty document.");
+    }
+
+    /** Returns the interviewer's next question for the conversation so far. */
+    public String nextQuestion(AiInterviewRequest request) {
+        AiInterviewNextResponse response =
+                post("/ai/interview/next", request, AiInterviewNextResponse.class);
+        return requireText(response.question(), "The AI service returned an empty question.");
+    }
+
+    /** Returns a clamped 0-100 score plus written feedback for the conversation. */
+    public AiInterviewFeedbackResponse interviewFeedback(AiInterviewRequest request) {
+        AiInterviewFeedbackResponse response =
+                post("/ai/interview/feedback", request, AiInterviewFeedbackResponse.class);
+        String feedback = requireText(response.feedback(),
+                "The AI service returned empty interview feedback.");
+        int score = Math.max(0, Math.min(100, response.score()));
+        return new AiInterviewFeedbackResponse(score, feedback);
+    }
+
+    private <T> T post(String path, Object body, Class<T> responseType) {
+        try {
+            T response = restClient.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(responseType);
+            if (response == null) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY,
+                        "The AI service returned an empty response. Please try again.");
+            }
+            return response;
+        } catch (ResourceAccessException exception) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI service is unavailable right now. Please try again.");
+        } catch (RestClientResponseException exception) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY,
+                    "The AI service could not complete the request. Please try again.");
+        } catch (RestClientException exception) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI service is unavailable right now. Please try again.");
+        }
+    }
+
+    private static String requireText(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, message);
+        }
+        return value.trim();
+    }
+}

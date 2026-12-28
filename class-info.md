@@ -498,6 +498,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - version: int                       │
 │ - status: GenerationStatus           │
 │ - generatedAt: Instant               │
+├──────────────────────────────────────┤
+│ + updateContent(content, status)     │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -511,8 +513,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - feedback: String                   │
 │ - messages: List<InterviewMessage>   │
 ├──────────────────────────────────────┤
-│ + addMessage(m: InterviewMessage)    │
-│ + finish()                           │
+│ + addMessage(speaker, content)       │
+│ + finish(score, feedback, endedAt)   │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -603,8 +605,9 @@ UserController                     /api/users
 HealthController                   /api
   GET /health
 
-ApplicantController                /api/applicants            (F1; readiness is F2)
+ApplicantController                /api/applicants            (F1, F2)
   GET /me    PUT /me
+  GET /me/readiness                 (F2)
   POST /me/educations               PUT/DELETE /me/educations/{educationId}
   POST /me/work-experiences         PUT/DELETE /me/work-experiences/{workExperienceId}
   POST /me/language-tests           PUT/DELETE /me/language-tests/{languageTestId}
@@ -654,22 +657,25 @@ DocumentController                 /api/documents             (F9, F10)
 FinancialController                /api/applications/{id}/financial-plan   (F12, F13)
   GET    PUT
   GET /assessment                    (F13)
+
+VisaController                     /api/applications/{id}/visa-risk        (F14)
+  POST (runs and saves)    GET (latest saved)
+
+GeneratedDocumentController        /api/generated-documents                (F11)
+  POST    GET    GET /{id}    PATCH /{id}
+
+InterviewController                /api/applications/{id}/interviews       (F15)
+  POST (start session)    GET (list sessions)
+  GET /api/interviews/{id}    POST /api/interviews/{id}/answer
+  POST /api/interviews/{id}/finish
 ```
 
 ### Planned (not built yet)
 
 ```
-ApplicantController                GET /api/applicants/me/readiness                    (F2)
-
 ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
                                    GET/POST /api/applications/{id}/departure-plan      (F19)
                                    GET/POST /api/applications/{id}/arrival-plan        (F20)
-
-DocumentController                 POST/GET /api/generated-documents[/{id}]            (F11)
-
-VisaController                     POST/GET /api/applications/{id}/visa-risk           (F14)
-                                   POST /api/applications/{id}/interviews              (F15)
-                                   POST /api/interviews/{id}/answer|/finish            (F15)
 
 AdminController                    CRUD /api/admin/sources                             (F23)
                                    POST /api/admin/sources/{id}/collect                (F23)
@@ -703,18 +709,18 @@ DocumentValidationService validate(documentId), check(applicationId)  (F10)
 DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
 FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
+ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
+VisaRiskService           assess(userId, applicationId), latest(...)            (F14)
+AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
+DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
+InterviewService          start(), answer(), finish(), get(), list() → uses AiClientService  (F15)
 ```
 
 ### Planned
 
 ```
-ReadinessService          calculateReadiness(profile) → ReadinessReport              (F2)
-VisaRiskService           assess(application)                                         (F14)
 ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
 PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
-AiClientService           calls the Python AI service over REST                        (F11)
-DocumentGenerationService generate(profile, type)   → uses AiClientService             (F11)
-InterviewService          start(), answer(), finish() → uses AiClientService            (F15)
 DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
 VerificationService       verify(), markOutdated()                                    (F24)
 UsageStatsService         buildStats()                                                 (F22)
@@ -736,7 +742,13 @@ ReminderRepository           findByUserIdAndStatus(Not), findByIdAndUserId, find
 DocumentRepository           findByOwnerId, findByOwnerIdAndType, findByIdAndOwnerId
 AppointmentRepository        findByApplicationId, findByIdAndApplicationProfileUserId
 FinancialPlanRepository      findByApplicationId
-VisaRiskAssessmentRepository, GeneratedDocumentRepository, InterviewSessionRepository
+VisaRiskAssessmentRepository findFirstByApplicationIdOrderByAssessedAtDesc   (F14)
+GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
+                            findByProfileIdAndApplicationId,
+                            findByProfileIdAndDocTypeAndApplicationId,
+                            findByIdAndProfileId,
+                            findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
+InterviewSessionRepository findByIdAndApplicationProfileUserId, findByApplicationIdAndApplicationProfileUserIdOrderByStartedAtDesc   (F15)
 ReferenceSourceRepository, VerificationRecordRepository
 ```
 

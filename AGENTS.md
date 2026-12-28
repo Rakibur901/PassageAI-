@@ -164,9 +164,8 @@ PassageAI/
 
 ## 8. Current state and where to look
 
-- **Sprints 0–2 are done.** Sprint 0 and 1: skeletons, auth, F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals (`V1`–`V6`). Sprint 2: F9 documents, F7 timeline, F18 progress tracking, F8 reminders, F17 appointments and F10 document validation (`V7`–`V9`, `V10` aligning `documents` with the committed V7, `V11` appointments; F10 needed no migration).
-- **Sprint 3 is in progress:** F12 financial planning (`V12`, `FinancialPlan`, `FinancialPlanningPage`) and F13 proof of funds (`FinancialService.assessProofOfFunds`, `FinancialAssessmentPage`; no new migration) are done. Next is F2 readiness, then F14 visa risk, F11 AI documents and F15 mock interviews.
-- **AI service is not started:** `ai-service/` holds only `info.text`. It is built in Sprint 3 with F11 and F15.
+- **Sprints 0–3 are done.** Sprint 0 and 1: skeletons, auth, F1 profile, F21 reference data, F4 occupations, F3 universities, F6 scholarships, F5 hospitals (`V1`–`V6`). Sprint 2: F9 documents, F7 timeline, F18 progress tracking, F8 reminders, F17 appointments and F10 document validation (`V7`–`V9`, `V10` aligning `documents` with the committed V7, `V11` appointments; F10 needed no migration). Sprint 3: F12 financial planning (`V12`), F13 proof of funds (no migration), F2 readiness (no migration), F14 visa risk (`V13`), F11 AI document generation (`V14`, `GeneratedDocument`, `DocumentGenerationService`, `DocumentGeneratorPage`) and F15 mock visa interviews (`V15`, `InterviewSession`, `InterviewService`, `InterviewPage`).
+- **Sprint 4 is next:** F16, F19, F20, F23, F24, F22. The Python AI service is running in `ai-service/` (FastAPI document generation and interview endpoints; `AI_API_KEY` enables the provider, otherwise deterministic local fallback). See `docs/ai-service-contract.md`.
 - Features are built **one at a time as vertical slices**: migration → entity → repository → service → controller → React page → test.
 - The feature order, dependencies and per-feature task lists are in `sprint-breakdown.md`. The classes, relationships, enums and endpoints are in `class-info.md`. If code and these files disagree, tell the developer rather than silently changing either.
 
@@ -174,6 +173,7 @@ PassageAI/
 
 ```
 Backend     ./mvnw test                                # from repo root; runs model + controller tests
+            docker start passageai-test-db             # needed by the tests; first-time setup: docs/database-migrations.md section 7
             ./mvnw -pl controller -am spring-boot:run  # http://localhost:8080
 Frontend    cd view && npm install && npm run dev      # http://localhost:5173
             cd view && npm run build

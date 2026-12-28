@@ -5,14 +5,18 @@ import {
   CalculatorIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
+  ChatCircleTextIcon,
   CheckCircleIcon,
   CurrencyCircleDollarIcon,
   FilesIcon,
+  GaugeIcon,
   GraduationCapIcon,
   HospitalIcon,
   ListChecksIcon,
+  MagicWandIcon,
   PiggyBankIcon,
   ShieldCheckIcon,
+  ShieldWarningIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -59,6 +63,13 @@ const tools = [
     description: 'See which required documents are still missing or invalid.',
   },
   {
+    to: '/document-generator',
+    icon: MagicWandIcon,
+    title: 'Document generator',
+    description:
+      'Generate an SOP or cover letter from your profile and keep every version.',
+  },
+  {
     to: '/timeline',
     icon: ChartLineUpIcon,
     title: 'Timeline',
@@ -75,6 +86,24 @@ const tools = [
     icon: PiggyBankIcon,
     title: 'Proof of funds',
     description: 'Check your funding against the plan and visa minimum.',
+  },
+  {
+    to: '/readiness',
+    icon: GaugeIcon,
+    title: 'Readiness',
+    description: 'See your score and the steps still missing.',
+  },
+  {
+    to: '/visa-risk',
+    icon: ShieldWarningIcon,
+    title: 'Visa risk',
+    description: 'Run a rule-based check and see what needs attention.',
+  },
+  {
+    to: '/interview',
+    icon: ChatCircleTextIcon,
+    title: 'Mock interview',
+    description: 'Practise visa questions with AI and review your feedback.',
   },
   {
     to: '/tracking',

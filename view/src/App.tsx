@@ -5,21 +5,25 @@ import { ApplicationTrackingPage } from '@/pages/ApplicationTrackingPage'
 import { AppointmentPage } from '@/pages/AppointmentPage'
 import { CareerPage } from '@/pages/CareerPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { DocumentGeneratorPage } from '@/pages/DocumentGeneratorPage'
 import { DocumentPage } from '@/pages/DocumentPage'
 import { DocumentValidationPage } from '@/pages/DocumentValidationPage'
 import { FinancialAssessmentPage } from '@/pages/FinancialAssessmentPage'
 import { FinancialPlanningPage } from '@/pages/FinancialPlanningPage'
 import { HospitalPage } from '@/pages/HospitalPage'
+import { InterviewPage } from '@/pages/InterviewPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { ReadinessPage } from '@/pages/ReadinessPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ReminderPage } from '@/pages/ReminderPage'
 import { ScholarshipPage } from '@/pages/ScholarshipPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { UniversityPage } from '@/pages/UniversityPage'
+import { VisaRiskPage } from '@/pages/VisaRiskPage'
 import { AdminRoute } from '@/routes/AdminRoute'
 import { ApplicantRoute } from '@/routes/ApplicantRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
@@ -44,10 +48,17 @@ function App() {
             path="/financial-assessment"
             element={<FinancialAssessmentPage />}
           />
+          <Route path="/readiness" element={<ReadinessPage />} />
+          <Route path="/visa-risk" element={<VisaRiskPage />} />
+          <Route path="/interview" element={<InterviewPage />} />
           <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route path="/documents" element={<DocumentPage />} />
           <Route path="/document-check" element={<DocumentValidationPage />} />
+          <Route
+            path="/document-generator"
+            element={<DocumentGeneratorPage />}
+          />
         </Route>
         <Route path="/careers" element={<CareerPage />} />
         <Route path="/universities" element={<UniversityPage />} />

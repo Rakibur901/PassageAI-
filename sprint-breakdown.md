@@ -9,7 +9,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 | 0 (done) | Project setup, User entity, authentication | — | — |
 | 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
 | 2 (done) | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
-| 3 | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
+| 3 (done) | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
 | 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
 ## Migration ledger
@@ -30,13 +30,13 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V10` | `documents` alignment (`application_id`, column widths, CHECKs) | F9 correction | applied |
 | `V11` | `appointments` (and `reminders.appointment_id`) | F17 | applied |
 | `V12` | `financial_plans` | F12 | applied |
-| `V13` | `visa_risk_assessments` | F14 | planned |
-| `V14` | `generated_documents` | F11 | planned |
-| `V15` | `interview_sessions`, `interview_messages` | F15 | planned |
+| `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | applied |
+| `V14` | `generated_documents` | F11 | applied |
+| `V15` | `interview_sessions`, `interview_messages` | F15 | applied |
 | `V16` | `reference_sources` | F23 | planned |
 | `V17` | `verification_records` | F24 | planned |
 
-**Next free number is `V13`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V16`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -174,7 +174,7 @@ dismisses its reminder; the document check moves from missing to complete.
 
 ---
 
-## Sprint 3 — Finance, visa risk and AI
+## Sprint 3 — Done: Finance, visa risk and AI
 
 **Goal:** an applicant estimates costs, checks proof of funds and visa risk, gets a readiness score, generates documents with AI, and practices a mock interview. The Python AI service is built in this sprint.
 
@@ -184,8 +184,8 @@ dismisses its reminder; the document check moves from missing to complete.
 | 2 | F13 | Proof of Funds Assessment | Applicant | FinancialPlan, VisaRequirement | FinancialAssessmentPage | FinancialController | F12, F6, F21 |
 | 3 | F2 | Readiness Assessment | Applicant | ApplicantProfile | ReadinessPage | ApplicantController | F1, F9, F13 |
 | 4 | F14 | Visa Risk Assessment | Applicant | VisaRiskAssessment, VisaRequirement | VisaRiskPage | VisaController | F1, F9, F13 |
-| 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | DocumentController | F1, Python AI service |
-| 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | VisaController | F14, Python AI service |
+| 5 | F11 | AI Document Generation | Applicant | GeneratedDocument, ApplicantProfile | DocumentGeneratorPage | GeneratedDocumentController | F1, Python AI service |
+| 6 | F15 | Mock Visa Interview | Applicant | InterviewSession | InterviewPage | InterviewController | F14, Python AI service |
 
 ### Tasks
 
@@ -200,31 +200,31 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Compare against the plan total and the `VisaRequirement` minimum funds
 - [x] Return the funding gap and a pass/fail result
 
-**F2 Readiness Assessment**
-- [ ] `ReadinessService` computes a score from profile completeness, documents, language test, funds
-- [ ] Return the score plus a list of missing items
-- [ ] React `ReadinessPage` with score and a missing-items checklist
+**F2 Readiness Assessment** — done. `GET /api/applicants/me/readiness` calculates a 0–100 score from profile completeness (40), required documents (25), a current language test (15) and the latest application's saved proof of funds result (20), and returns actionable missing items plus the per-block breakdown. `ReadinessPage` shows the score, breakdown tiles and checklist; no migration was needed.
+- [x] `ReadinessService` computes a score from profile completeness, documents, language test, funds
+- [x] Return the score plus a list of missing items
+- [x] React `ReadinessPage` with score and a missing-items checklist
 
-**F14 Visa Risk Assessment**
-- [ ] Flyway `V13`: `visa_risk_assessments`
-- [ ] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
-- [ ] Risk level (low / medium / high) with recommendations
+**F14 Visa Risk Assessment** — done. `POST /api/applications/{id}/visa-risk` runs the rules and saves a new row; `GET` returns the latest saved result or 404 before the first run. The score covers funds, documents, study gap, ties and language, with per-factor severity and recommendations; `VisaRiskPage` runs the check and shows the latest result with loading, error and empty states.
+- [x] Flyway `V13`: `visa_risk_assessments`, `visa_risk_assessment_factors`
+- [x] Rule-based risk factors (low funds, gaps in study, missing documents, weak ties)
+- [x] Risk level (low / medium / high) with recommendations
 
-**F11 AI Document Generation** (introduces the Python service)
-- [ ] Python service (FastAPI) with a document generation endpoint
-- [ ] Spring Boot calls it over REST with profile data; API keys stay in environment variables
-- [ ] Flyway `V14`: `generated_documents`; save each version
-- [ ] React `DocumentGeneratorPage` with type selection, preview, edit, save
+**F11 AI Document Generation** (introduces the Python service) — done. The Python AI service exposes `POST /ai/documents/generate`, using a clear provider prompt when `AI_API_KEY` is configured and a deterministic local fallback otherwise. Spring Boot calls it only through `AiClientService` from `/api/generated-documents` (`POST`, `GET`, `GET /{id}`, `PATCH /{id}`), stores each version with the exact request snapshot, and lets the applicant edit or mark a version final. `DocumentGeneratorPage` selects a type and application, generates a draft, edits and saves it, marks it final, and browses saved versions.
+- [x] Python service (FastAPI) with a document generation endpoint
+- [x] Spring Boot calls it over REST with profile data; API keys stay in environment variables
+- [x] Flyway `V14`: `generated_documents`; save each version
+- [x] React `DocumentGeneratorPage` with type selection, preview, edit, save
 
-**F15 Mock Visa Interview**
-- [ ] Flyway `V15`: `interview_sessions`, `interview_messages`
-- [ ] Python endpoints: next question and feedback on an answer
-- [ ] React `InterviewPage` as a chat-style session with final feedback
+**F15 Mock Visa Interview** — done. `POST /api/applications/{id}/interviews` starts a session with the AI interviewer's first question, `GET` lists the application's sessions newest first, `GET /api/interviews/{id}` returns the ordered transcript, `POST /api/interviews/{id}/answer` appends the answer and next question, and `POST /api/interviews/{id}/finish` stores the score and feedback (409 when already completed, 400 when no answer was given yet). `InterviewPage` runs the chat-style session with session history, score and feedback; the Python service exposes `/ai/interview/next` and `/ai/interview/feedback` with deterministic fallbacks when no provider key is set.
+- [x] Flyway `V15`: `interview_sessions`, `interview_messages`
+- [x] Python endpoints: next question and feedback on an answer
+- [x] React `InterviewPage` as a chat-style session with final feedback
 
 ### Definition of done (sprint demo)
-- [ ] Applicant builds a cost plan, sees the funding gap and a funds verdict
-- [ ] Readiness score and visa risk show clear missing items and recommendations
-- [ ] AI generates an SOP from the profile; a mock interview runs and gives feedback
+- [x] Applicant builds a cost plan, sees the funding gap and a funds verdict
+- [x] Readiness score and visa risk show clear missing items and recommendations
+- [x] AI generates an SOP from the profile; a mock interview runs and gives feedback
 
 **Risk:** the AI features depend on an external API and on prompt quality. Build a simple working version first, and handle API errors and timeouts.
 
