@@ -5,7 +5,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Enables the reminder jobs. Tests and local debugging can switch it off with
+ * Enables every scheduled job: reminders (F8) and data collection (F23). To stop
+ * only the collection job, set {@code app.collection.cron=-}. Tests and local debugging can switch it off with
  * {@code app.reminders.scheduling-enabled=false} without disabling the service.
  */
 @Configuration
