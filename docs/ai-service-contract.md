@@ -19,7 +19,7 @@ the Spring Boot app or the frontend):
 | `AI_API_KEY` | empty | OpenAI-compatible provider key. **Blank = deterministic local fallback** so dev, tests and demos work without network. |
 | `AI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL. |
 | `AI_MODEL` | `gpt-4o-mini` | Model name sent to the provider. |
-| `AI_TIMEOUT_SECONDS` | `30` | Provider request timeout. |
+| `AI_TIMEOUT_SECONDS` | `25` | Provider request timeout. Keep it below the backend read timeout. |
 
 `app/llm.py` provides `get_settings()` and `async chat_completion(system_prompt,
 user_prompt) -> str`; provider failures raise `LLMError(message, status_code)`
