@@ -10,6 +10,7 @@ import com.PassageAI.backend.dto.ReadinessReviewResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
 import com.PassageAI.backend.dto.TravelPlanRequest;
 import com.PassageAI.backend.dto.TravelPlanResponse;
+import com.PassageAI.backend.dto.UpdateApplicationStatusRequest;
 import com.PassageAI.backend.security.UserPrincipal;
 import com.PassageAI.backend.service.ApplicationService;
 import com.PassageAI.backend.service.DocumentValidationService;
@@ -24,6 +25,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -82,6 +84,15 @@ public class ApplicationController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
         return applicationService.progress(principal.id(), id);
+    }
+
+    /** Records the next step, for example submitted or offer received (F18). */
+    @PatchMapping("/{id}/status")
+    public ApplicationProgressResponse updateStatus(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateApplicationStatusRequest request) {
+        return applicationService.updateStatus(principal.id(), id, request.status());
     }
 
     /**

@@ -8,6 +8,7 @@ import com.PassageAI.backend.dto.PageResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
 import com.PassageAI.backend.entity.ApplicantProfile;
 import com.PassageAI.backend.entity.Application;
+import com.PassageAI.backend.entity.ApplicationStatus;
 import com.PassageAI.backend.entity.Program;
 import com.PassageAI.backend.entity.University;
 import com.PassageAI.backend.exception.ApiException;
@@ -90,6 +91,23 @@ public class ApplicationService {
     @Transactional(readOnly = true)
     public ApplicationProgressResponse progress(UUID userId, UUID applicationId) {
         return ApplicationProgressResponse.from(requireOwned(userId, applicationId));
+    }
+
+    /**
+     * Records the next step of the application (F18). The readiness review is
+     * advice, not a gate: submitting happens on the university's own site.
+     */
+    @Transactional
+    public ApplicationProgressResponse updateStatus(UUID userId, UUID applicationId,
+                                                    ApplicationStatus status) {
+        Application application = requireOwned(userId, applicationId);
+        if (!application.getStatus().canMoveTo(status)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "An application cannot move from %s to %s"
+                            .formatted(application.getStatus(), status));
+        }
+        application.changeStatus(status);
+        return ApplicationProgressResponse.from(application);
     }
 
     @Transactional

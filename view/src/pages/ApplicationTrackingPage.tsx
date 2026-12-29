@@ -14,6 +14,7 @@ import {
   type EditableTaskStatus,
 } from '@/api/applications'
 import { getApiErrorMessage } from '@/api/errors'
+import { ApplicationStatusPanel } from '@/components/applications/ApplicationStatusPanel'
 import { TimelineTaskList } from '@/components/applications/TimelineTaskList'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
@@ -152,6 +153,25 @@ export function ApplicationTrackingPage() {
   const selectedSummary =
     applications.find((application) => application.id === selectedId) ?? null
 
+  /** Keeps the open application and its row in the list in step. */
+  function applyProgress(next: ApplicationProgress) {
+    setProgress(next)
+    setApplications((current) =>
+      current.map((application) =>
+        application.id === next.applicationId
+          ? {
+              ...application,
+              status: next.status,
+              progressPercent: next.progressPercent,
+              taskCount: next.taskCount,
+              completedTaskCount: next.completedTaskCount,
+              submittedAt: next.submittedAt,
+            }
+          : application,
+      ),
+    )
+  }
+
   async function handleStatusChange(
     taskId: string,
     status: EditableTaskStatus,
@@ -164,20 +184,7 @@ export function ApplicationTrackingPage() {
     try {
       await updateTaskStatus(taskId, status)
       const next = await getApplicationProgress(selectedId)
-      setProgress(next)
-      setApplications((current) =>
-        current.map((application) =>
-          application.id === selectedId
-            ? {
-                ...application,
-                status: next.status,
-                progressPercent: next.progressPercent,
-                taskCount: next.taskCount,
-                completedTaskCount: next.completedTaskCount,
-              }
-            : application,
-        ),
-      )
+      applyProgress(next)
     } catch (updateError: unknown) {
       setActionError(
         getApiErrorMessage(updateError, 'Unable to update the task status.'),
@@ -321,6 +328,12 @@ export function ApplicationTrackingPage() {
                   </CardHeader>
 
                   <CardContent className="space-y-5">
+                    <ApplicationStatusPanel
+                      key={progress.applicationId}
+                      progress={progress}
+                      onChanged={applyProgress}
+                    />
+
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-3">
                         <p className="caption-2 text-muted-foreground">
