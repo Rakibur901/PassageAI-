@@ -23,11 +23,11 @@ interface HospitalCardProps {
 
 export function HospitalCard({ hospital, onOpen }: HospitalCardProps) {
   return (
-    <Card className="justify-between">
+    <Card className="min-w-0 justify-between">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <CardTitle className="text-balance">{hospital.name}</CardTitle>
+            <CardTitle className="text-balance break-words">{hospital.name}</CardTitle>
             <CardDescription className="flex items-center gap-1.5">
               <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
               {hospital.city}, {hospital.country}

@@ -85,6 +85,9 @@ export interface ApplicationDetail {
 export interface ApplicationProgress {
   applicationId: string
   status: ApplicationStatus
+  /** Steps the applicant can record next; empty when the application is closed. */
+  nextStatuses: ApplicationStatus[]
+  submittedAt: string | null
   progressPercent: number
   taskCount: number
   completedTaskCount: number

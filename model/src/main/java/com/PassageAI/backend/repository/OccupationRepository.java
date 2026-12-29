@@ -5,6 +5,7 @@ import com.PassageAI.backend.entity.DemandLevel;
 import com.PassageAI.backend.entity.Occupation;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,4 +48,8 @@ public interface OccupationRepository extends JpaRepository<Occupation, UUID> {
 
     @Query("select distinct o.country from Occupation o order by o.country")
     List<String> findDistinctCountries();
+
+    /** Matches a collected record to the live one by its natural key (F23). */
+    Optional<Occupation> findFirstByTitleIgnoreCaseAndCountryIgnoreCase(
+            String title, String country);
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,7 @@ import com.PassageAI.backend.dto.VisaRequirementRequest;
 import com.PassageAI.backend.entity.DegreeLevel;
 import com.PassageAI.backend.entity.DemandLevel;
 import com.PassageAI.backend.entity.FundingType;
+import com.PassageAI.backend.entity.ReferenceDataType;
 import com.PassageAI.backend.entity.Scholarship;
 import com.PassageAI.backend.exception.ApiException;
 import com.PassageAI.backend.exception.ResourceNotFoundException;
@@ -27,6 +29,7 @@ import com.PassageAI.backend.repository.OccupationRepository;
 import com.PassageAI.backend.repository.ProgramRepository;
 import com.PassageAI.backend.repository.ScholarshipRepository;
 import com.PassageAI.backend.repository.UniversityRepository;
+import com.PassageAI.backend.repository.VerificationRecordRepository;
 import com.PassageAI.backend.repository.VisaRequirementRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -66,8 +69,24 @@ class AdminReferenceServiceTest {
     @Mock
     private VisaRequirementRepository visaRequirementRepository;
 
+    @Mock
+    private VerificationRecordRepository verificationRepository;
+
     @InjectMocks
     private AdminReferenceService adminReferenceService;
+
+    @Test
+    void deletingAReferenceRecordRemovesItsVerification() {
+        UUID id = UUID.randomUUID();
+        Scholarship scholarship = mock(Scholarship.class);
+        when(scholarshipRepository.findById(id)).thenReturn(Optional.of(scholarship));
+
+        adminReferenceService.deleteScholarship(id);
+
+        verify(scholarshipRepository).delete(scholarship);
+        verify(verificationRepository).deleteByTargetTypeAndTargetId(
+                ReferenceDataType.SCHOLARSHIP, id);
+    }
 
     @Test
     void createProgramReturns404WhenUniversityIsMissing() {

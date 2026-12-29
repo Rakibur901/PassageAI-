@@ -53,6 +53,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionOperations;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentGenerationServiceTest {
@@ -74,7 +75,8 @@ class DocumentGenerationServiceTest {
 
     private DocumentGenerationService service() {
         return new DocumentGenerationService(documentRepository, profileRepository,
-                applicationRepository, aiClientService, CLOCK);
+                applicationRepository, aiClientService,
+                TransactionOperations.withoutTransaction(), CLOCK);
     }
 
     // ---- generate ---------------------------------------------------------

@@ -2,6 +2,7 @@ package com.PassageAI.backend.repository;
 
 import com.PassageAI.backend.entity.Hospital;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,4 +50,8 @@ public interface HospitalRepository extends JpaRepository<Hospital, UUID> {
 
     @Query("select distinct h.city from Hospital h order by h.city")
     List<String> findDistinctCities();
+
+    /** Matches a collected record to the live one by its natural key (F23). */
+    Optional<Hospital> findFirstByNameIgnoreCaseAndCityIgnoreCase(
+            String name, String city);
 }

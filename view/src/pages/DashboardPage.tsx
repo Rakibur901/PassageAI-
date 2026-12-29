@@ -1,4 +1,6 @@
 import {
+  AirplaneLandingIcon,
+  AirplaneTakeoffIcon,
   ArrowRightIcon,
   BellIcon,
   BriefcaseIcon,
@@ -15,6 +17,7 @@ import {
   ListChecksIcon,
   MagicWandIcon,
   PiggyBankIcon,
+  SealCheckIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
 } from '@phosphor-icons/react'
@@ -100,6 +103,12 @@ const tools = [
     description: 'Run a rule-based check and see what needs attention.',
   },
   {
+    to: '/readiness-review',
+    icon: SealCheckIcon,
+    title: 'Final review',
+    description: 'See blockers and warnings before you submit an application.',
+  },
+  {
     to: '/interview',
     icon: ChatCircleTextIcon,
     title: 'Mock interview',
@@ -116,6 +125,18 @@ const tools = [
     icon: CalendarCheckIcon,
     title: 'Appointments',
     description: 'Book embassy, medical and university slots with reminders.',
+  },
+  {
+    to: '/departure',
+    icon: AirplaneTakeoffIcon,
+    title: 'Departure plan',
+    description: 'Prepare flights, housing, money and papers before you leave.',
+  },
+  {
+    to: '/arrival',
+    icon: AirplaneLandingIcon,
+    title: 'Arrival plan',
+    description: 'Settle in with a checklist for your first two weeks.',
   },
   {
     to: '/universities',

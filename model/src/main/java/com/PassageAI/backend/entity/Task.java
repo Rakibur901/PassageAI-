@@ -83,6 +83,11 @@ public class Task extends BaseEntity {
         this.completedAt = status == TaskStatus.DONE ? Instant.now() : null;
     }
 
+    /** Moves the task when the date its plan is counted from changes (F19, F20). */
+    public void reschedule(LocalDate dueDate) {
+        this.dueDate = dueDate;
+    }
+
     /** F18 uses this when the applicant marks a task complete. */
     public void markDone() {
         changeStatus(TaskStatus.DONE);

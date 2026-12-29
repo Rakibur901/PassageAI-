@@ -19,7 +19,7 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     Optional<Task> findByIdAndApplicationProfileUserId(UUID id, UUID userId);
 
     /**
-     * Unfinished tasks due on or before {@code dueBy}, with the owning user
+     * Unfinished tasks of open applications due on or before {@code dueBy}, with the owning user
      * fetched in the same query so the reminder job avoids an N+1.
      */
     @Query("""
@@ -29,6 +29,9 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             join fetch p.user
             where t.status <> com.PassageAI.backend.entity.TaskStatus.DONE
               and t.dueDate <= :dueBy
+              and a.status not in (
+                  com.PassageAI.backend.entity.ApplicationStatus.COMPLETED,
+                  com.PassageAI.backend.entity.ApplicationStatus.REJECTED)
             order by t.dueDate asc, t.title asc
             """)
     List<Task> findUnfinishedDueBy(@Param("dueBy") LocalDate dueBy);

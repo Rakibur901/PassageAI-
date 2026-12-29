@@ -17,6 +17,7 @@ import com.PassageAI.backend.dto.PageResponse;
 import com.PassageAI.backend.dto.TimelineResponse;
 import com.PassageAI.backend.entity.ApplicantProfile;
 import com.PassageAI.backend.entity.Application;
+import com.PassageAI.backend.entity.ApplicationStatus;
 import com.PassageAI.backend.entity.DegreeLevel;
 import com.PassageAI.backend.entity.Program;
 import com.PassageAI.backend.entity.Role;
@@ -346,6 +347,68 @@ class ApplicationServiceTest {
         assertThat(exception.getMessage()).isEqualTo("Application not found");
     }
 
+    // ---- status (F18) ----------------------------------------------------
+
+    @Test
+    void statusMovesForwardAndKeepsTheFirstSubmissionTime() {
+        User user = user();
+        Application application = ownedApplication(user);
+
+        ApplicationProgressResponse submitted = applicationService.updateStatus(
+                user.getId(), application.getId(), ApplicationStatus.SUBMITTED);
+
+        assertThat(submitted.status()).isEqualTo(ApplicationStatus.SUBMITTED);
+        assertThat(submitted.submittedAt()).isNotNull();
+        assertThat(submitted.nextStatuses()).containsExactly(
+                ApplicationStatus.OFFER_RECEIVED, ApplicationStatus.REJECTED);
+
+        for (ApplicationStatus next : List.of(ApplicationStatus.OFFER_RECEIVED,
+                ApplicationStatus.VISA_APPLIED, ApplicationStatus.VISA_APPROVED,
+                ApplicationStatus.COMPLETED)) {
+            ApplicationProgressResponse response = applicationService.updateStatus(
+                    user.getId(), application.getId(), next);
+            assertThat(response.status()).isEqualTo(next);
+            assertThat(response.submittedAt()).isEqualTo(submitted.submittedAt());
+        }
+        assertThat(application.getStatus().nextStatuses()).isEmpty();
+    }
+
+    @Test
+    void statusRejectsSkippedRepeatedAndBackwardMoves() {
+        User user = user();
+        Application application = ownedApplication(user);
+
+        assertStatusConflict(user, application, ApplicationStatus.OFFER_RECEIVED);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.DRAFT);
+
+        application.changeStatus(ApplicationStatus.SUBMITTED);
+        assertStatusConflict(user, application, ApplicationStatus.SUBMITTED);
+        assertStatusConflict(user, application, ApplicationStatus.IN_PROGRESS);
+
+        application.changeStatus(ApplicationStatus.REJECTED);
+        assertStatusConflict(user, application, ApplicationStatus.OFFER_RECEIVED);
+    }
+
+    @Test
+    void statusChangesOnlyAnApplicationOwnedByTheCaller() {
+        User user = user();
+        ApplicantProfile profile = profile(user);
+        UUID applicationId = UUID.randomUUID();
+        when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+        when(applicationRepository.findByIdAndProfileId(applicationId, profile.getId()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> applicationService.updateStatus(
+                user.getId(), applicationId, ApplicationStatus.SUBMITTED));
+    }
+
+    private void assertStatusConflict(User user, Application application,
+                                      ApplicationStatus status) {
+        ApiException exception = assertThrows(ApiException.class,
+                () -> applicationService.updateStatus(user.getId(), application.getId(), status));
+        assertThat(exception.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
     // ---- helpers ---------------------------------------------------------
 
     private static CreateApplicationRequest request(UUID universityId, UUID programId) {
@@ -369,6 +432,16 @@ class ApplicationServiceTest {
                 null, true);
         ReflectionTestUtils.setField(university, "id", UUID.randomUUID());
         return university;
+    }
+
+    private Application ownedApplication(User user) {
+        ApplicantProfile profile = profile(user);
+        Application application = application(profile, university("Status University"),
+                LocalDate.now().plusDays(200));
+        when(profileRepository.findByUserId(user.getId())).thenReturn(Optional.of(profile));
+        when(applicationRepository.findByIdAndProfileId(application.getId(), profile.getId()))
+                .thenReturn(Optional.of(application));
+        return application;
     }
 
     private static Program program(University university, LocalDate deadline) {

@@ -48,6 +48,12 @@ public class Application extends BaseEntity {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    @Column(name = "departure_date")
+    private LocalDate departureDate;
+
+    @Column(name = "arrival_date")
+    private LocalDate arrivalDate;
+
     @OneToOne(mappedBy = "application", cascade = CascadeType.ALL,
             orphanRemoval = true, fetch = FetchType.LAZY)
     private Timeline timeline;
@@ -78,8 +84,13 @@ public class Application extends BaseEntity {
         }
     }
 
-    /** Percentage of tasks marked done, rounded down. */
+    /** Percentage of timeline tasks marked done, rounded down. */
     public int calculateProgress() {
+        return percentDone(getTimelineTasks());
+    }
+
+    /** Percentage of the given tasks marked done, rounded down. */
+    public static int percentDone(List<Task> tasks) {
         if (tasks.isEmpty()) {
             return 0;
         }
@@ -93,7 +104,7 @@ public class Application extends BaseEntity {
         if (timeline != null) {
             return timeline.getNextDueTask();
         }
-        return tasks.stream()
+        return getTimelineTasks().stream()
                 .filter(task -> task.getStatus() != TaskStatus.DONE)
                 .min((left, right) -> left.getDueDate().compareTo(right.getDueDate()));
     }
@@ -107,8 +118,17 @@ public class Application extends BaseEntity {
         tasks.add(task);
     }
 
-    public void clearTasks() {
-        tasks.clear();
+    /** Removes the generated timeline tasks and keeps the travel plans. */
+    public void clearTimelineTasks() {
+        tasks.removeIf(task -> !task.getCategory().isTravel());
+    }
+
+    public void planDeparture(LocalDate departureDate) {
+        this.departureDate = departureDate;
+    }
+
+    public void planArrival(LocalDate arrivalDate) {
+        this.arrivalDate = arrivalDate;
     }
 
     public ApplicantProfile getProfile() {
@@ -139,8 +159,26 @@ public class Application extends BaseEntity {
         return timeline;
     }
 
+    /** Every task, travel plans included. */
     public List<Task> getTasks() {
         return tasks;
+    }
+
+    /** The tasks of the application timeline, without the travel plans. */
+    public List<Task> getTimelineTasks() {
+        return tasks.stream().filter(task -> !task.getCategory().isTravel()).toList();
+    }
+
+    public List<Task> getTasksIn(TaskCategory category) {
+        return tasks.stream().filter(task -> task.getCategory() == category).toList();
+    }
+
+    public LocalDate getDepartureDate() {
+        return departureDate;
+    }
+
+    public LocalDate getArrivalDate() {
+        return arrivalDate;
     }
 
     /** Kept for the response mapper: the target date of the generated plan. */

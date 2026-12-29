@@ -84,7 +84,7 @@ export function TimelineTaskList({
                 <label className="flex items-center gap-2">
                   <span className="sr-only">Status for {task.title}</span>
                   <Select
-                    className="h-8 w-36"
+                    className="h-8 w-36 py-0"
                     value={editableStatus(task)}
                     disabled={updatingTaskId === task.id}
                     onChange={(event) =>

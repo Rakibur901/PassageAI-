@@ -3,6 +3,7 @@ package com.PassageAI.backend.repository;
 import com.PassageAI.backend.entity.Reminder;
 import com.PassageAI.backend.entity.ReminderStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,4 +34,7 @@ public interface ReminderRepository extends JpaRepository<Reminder, UUID> {
 
     /** One appointment reminder per appointment (F17), newest first. */
     Optional<Reminder> findFirstByAppointmentIdOrderByCreatedAtDesc(UUID appointmentId);
+
+    /** Drops reminders that carry an old due date after a travel plan moved (F19, F20). */
+    void deleteByTaskIdIn(Collection<UUID> taskIds);
 }

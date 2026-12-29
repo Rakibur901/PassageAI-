@@ -1,4 +1,6 @@
 import {
+  AirplaneLandingIcon,
+  AirplaneTakeoffIcon,
   BellIcon,
   BriefcaseIcon,
   CalculatorIcon,
@@ -7,6 +9,7 @@ import {
   ChatCircleTextIcon,
   CheckCircleIcon,
   CurrencyCircleDollarIcon,
+  DatabaseIcon,
   FilesIcon,
   GraduationCapIcon,
   GaugeIcon,
@@ -15,6 +18,7 @@ import {
   ListChecksIcon,
   MagicWandIcon,
   PiggyBankIcon,
+  SealCheckIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
   SignOutIcon,
@@ -42,6 +46,7 @@ const workspaceItems: MenuItem[] = [
   { to: '/financial-assessment', label: 'Proof of funds', icon: PiggyBankIcon },
   { to: '/readiness', label: 'Readiness', icon: GaugeIcon },
   { to: '/visa-risk', label: 'Visa risk', icon: ShieldWarningIcon },
+  { to: '/readiness-review', label: 'Final review', icon: SealCheckIcon },
   { to: '/interview', label: 'Mock interview', icon: ChatCircleTextIcon },
   { to: '/timeline', label: 'Timeline', icon: ChartLineUpIcon },
   { to: '/documents', label: 'Documents', icon: FilesIcon },
@@ -51,6 +56,8 @@ const workspaceItems: MenuItem[] = [
     label: 'Document generator',
     icon: MagicWandIcon,
   },
+  { to: '/departure', label: 'Departure plan', icon: AirplaneTakeoffIcon },
+  { to: '/arrival', label: 'Arrival plan', icon: AirplaneLandingIcon },
   { to: '/reminders', label: 'Reminders', icon: BellIcon },
   { to: '/appointments', label: 'Appointments', icon: CalendarCheckIcon },
 ]
@@ -136,6 +143,16 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                 label: 'Admin dashboard',
                 icon: ShieldCheckIcon,
               },
+              {
+                to: '/admin/sources',
+                label: 'Data sources',
+                icon: DatabaseIcon,
+              },
+              {
+                to: '/admin/verification',
+                label: 'Verification',
+                icon: SealCheckIcon,
+              },
             ] satisfies MenuItem[],
           },
           { title: 'Reference data', items: exploreItems },
@@ -192,6 +209,7 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      end
                       onClick={onClose}
                       className={({ isActive }) =>
                         cn(

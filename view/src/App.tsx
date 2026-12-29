@@ -14,6 +14,16 @@ const AdminDashboard = lazy(() =>
     default: page.AdminDashboard,
   })),
 )
+const AdminSourcesPage = lazy(() =>
+  import('@/pages/AdminSourcesPage').then((page) => ({
+    default: page.AdminSourcesPage,
+  })),
+)
+const AdminVerificationPage = lazy(() =>
+  import('@/pages/AdminVerificationPage').then((page) => ({
+    default: page.AdminVerificationPage,
+  })),
+)
 const ApplicationTrackingPage = lazy(() =>
   import('@/pages/ApplicationTrackingPage').then((page) => ({
     default: page.ApplicationTrackingPage,
@@ -24,6 +34,11 @@ const AppointmentPage = lazy(() =>
     default: page.AppointmentPage,
   })),
 )
+const ArrivalPlanningPage = lazy(() =>
+  import('@/pages/ArrivalPlanningPage').then((page) => ({
+    default: page.ArrivalPlanningPage,
+  })),
+)
 const CareerPage = lazy(() =>
   import('@/pages/CareerPage').then((page) => ({
     default: page.CareerPage,
@@ -32,6 +47,11 @@ const CareerPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('@/pages/DashboardPage').then((page) => ({
     default: page.DashboardPage,
+  })),
+)
+const DeparturePlanningPage = lazy(() =>
+  import('@/pages/DeparturePlanningPage').then((page) => ({
+    default: page.DeparturePlanningPage,
   })),
 )
 const DocumentGeneratorPage = lazy(() =>
@@ -99,6 +119,11 @@ const ReadinessPage = lazy(() =>
     default: page.ReadinessPage,
   })),
 )
+const ReadinessReviewPage = lazy(() =>
+  import('@/pages/ReadinessReviewPage').then((page) => ({
+    default: page.ReadinessReviewPage,
+  })),
+)
 const RegisterPage = lazy(() =>
   import('@/pages/RegisterPage').then((page) => ({
     default: page.RegisterPage,
@@ -153,8 +178,14 @@ function App() {
                 element={<FinancialAssessmentPage />}
               />
               <Route path="/readiness" element={<ReadinessPage />} />
+              <Route
+                path="/readiness-review"
+                element={<ReadinessReviewPage />}
+              />
               <Route path="/visa-risk" element={<VisaRiskPage />} />
               <Route path="/interview" element={<InterviewPage />} />
+              <Route path="/departure" element={<DeparturePlanningPage />} />
+              <Route path="/arrival" element={<ArrivalPlanningPage />} />
               <Route path="/reminders" element={<ReminderPage />} />
               <Route path="/appointments" element={<AppointmentPage />} />
               <Route path="/documents" element={<DocumentPage />} />
@@ -170,6 +201,11 @@ function App() {
             <Route path="/hospitals" element={<HospitalPage />} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/sources" element={<AdminSourcesPage />} />
+              <Route
+                path="/admin/verification"
+                element={<AdminVerificationPage />}
+              />
             </Route>
           </Route>
 

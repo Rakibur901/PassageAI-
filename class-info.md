@@ -66,6 +66,7 @@ Application 1 ── * VisaRiskAssessment
 Application 1 ── * InterviewSession
 InterviewSession ◆── * InterviewMessage
 ApplicantProfile 1 ── * GeneratedDocument
+ReferenceSource 1 ── * CollectedUpdate      (F23)
 ReferenceSource 1 ── * VerificationRecord
 VisaRequirement: reference data used by F10, F13, F14, F16
 ```
@@ -98,6 +99,7 @@ classDiagram
     Application "1" --> "*" InterviewSession
     InterviewSession "1" *-- "*" InterviewMessage
     ApplicantProfile "1" --> "*" GeneratedDocument
+    ReferenceSource "1" --> "*" CollectedUpdate
     ReferenceSource "1" --> "*" VerificationRecord
 ```
 
@@ -146,7 +148,9 @@ All entities below extend `BaseEntity` unless noted. `User` was written before t
 │ - passwordHash: String               │
 │ - role: Role                         │
 │ - createdAt: Instant                 │
+│ - lastLoginAt: Instant               │
 ├──────────────────────────────────────┤
+│ + recordLogin(at)                    │
 │ + getId(): UUID                      │
 │ + getEmail(): String                 │
 │ + getPasswordHash(): String          │
@@ -357,6 +361,8 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - targetIntake: String               │
 │ - status: ApplicationStatus          │
 │ - submittedAt: Instant               │
+│ - departureDate: LocalDate           │
+│ - arrivalDate: LocalDate             │
 │ - timeline: Timeline                 │
 │ - tasks: List<Task>                  │
 ├──────────────────────────────────────┤
@@ -542,8 +548,25 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - refreshIntervalDays: int           │
 │ - lastRetrievedAt: Instant           │
 │ - status: SourceStatus               │
+│ - lastError: String                  │
 ├──────────────────────────────────────┤
-│ + isDueForRefresh(): boolean         │
+│ + isDueForRefresh(now): boolean      │
+└──────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│ CollectedUpdate                      │
+├──────────────────────────────────────┤
+│ - source: ReferenceSource            │
+│ - recordKey: String                  │
+│ - label: String                      │
+│ - payload: String (JSON)             │
+│ - status: CollectedUpdateStatus      │
+│ - targetId: UUID                     │
+│ - reviewedBy: User                   │
+│ - reviewedAt: Instant                │
+├──────────────────────────────────────┤
+│ + approve(targetId, reviewer, at)    │
+│ + reject(reviewer, at)               │
 └──────────────────────────────────────┘
 
 ┌──────────────────────────────────────┐
@@ -556,10 +579,13 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 │ - status: VerificationStatus         │
 │ - verifiedAt: Instant                │
 │ - notes: String                      │
+├──────────────────────────────────────┤
+│ + check(status, admin, at, notes)    │
+│ + expire(notes)                      │
 └──────────────────────────────────────┘
 ```
 
-`UsageStats` (F22) is a DTO built from counts of users, applications, documents and verification records: `totalUsers`, `activeUsers`, `applicationsByStatus`, `documentsUploaded`.
+`UsageStatsResponse` (F22) is a DTO built from counts of users, applications, documents and verification records: `totalUsers`, `activeUsers`, `activeWindowDays`, `totalApplications`, `applicationsByStatus`, `documentsUploaded`, `referenceRecordsByVerification`.
 
 ## 6. Enumerations
 
@@ -588,6 +614,7 @@ Eligibility is **not** a method on `Program`. `EligibilityEvaluator` compares an
 «enum» Speaker               INTERVIEWER, APPLICANT
 «enum» ReferenceDataType     UNIVERSITY, SCHOLARSHIP, OCCUPATION, HOSPITAL, VISA_REQUIREMENT
 «enum» SourceStatus          ACTIVE, PAUSED, FAILED
+«enum» CollectedUpdateStatus PENDING, APPROVED, REJECTED
 «enum» VerificationStatus    PENDING, VERIFIED, OUTDATED
 ```
 
@@ -630,15 +657,24 @@ CareerController                   /api/occupations           (F4)
 HealthcareController               /api/hospitals             (F5)
   GET ?city=&department=   GET /filters   GET /hospitals/{id}   GET /departments/compare?ids=
 
-AdminController                    /api/admin                 (F21, ADMIN only)
-  GET /stats
+AdminController                    /api/admin                 (F21, F22, ADMIN only)
+  GET /stats    GET /usage (F22)
   CRUD /universities|programs|scholarships|occupations|hospitals|departments|visa-requirements
+
+DataSourceController               /api/admin                 (F23, F24, ADMIN only)
+  GET, POST /sources    PUT, DELETE /sources/{id}    POST /sources/{id}/collect
+  GET /collected-updates    PATCH /collected-updates/{id}
+  GET /verifications?type=  PATCH /verifications/{type}/{targetId}   (F24)
 
 ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
   GET /{id}   GET /{id}/progress
+  PATCH /{id}/status                 (F18, forward only, 409 otherwise)
   POST /{id}/timeline    GET /{id}/timeline
   GET /{id}/document-check           (F10)
+  GET /{id}/readiness-review         (F16)
+  GET, POST /{id}/departure-plan     (F19)
+  GET, POST /{id}/arrival-plan       (F20)
 
 TaskController                     /api/tasks                 (F18)
   PATCH /{id}/status
@@ -670,18 +706,6 @@ InterviewController                /api/applications/{id}/interviews       (F15)
   POST /api/interviews/{id}/finish
 ```
 
-### Planned (not built yet)
-
-```
-ApplicationController              GET /api/applications/{id}/readiness-review         (F16)
-                                   GET/POST /api/applications/{id}/departure-plan      (F19)
-                                   GET/POST /api/applications/{id}/arrival-plan        (F20)
-
-AdminController                    CRUD /api/admin/sources                             (F23)
-                                   POST /api/admin/sources/{id}/collect                (F23)
-                                   GET/PATCH /api/admin/verifications                  (F24)
-```
-
 ## 8. Services
 
 ### Built
@@ -699,7 +723,7 @@ ScholarshipShortlistService  list(), add(), remove() for the scholarship shortli
 OccupationService         search(), compare()
 HospitalService           search(), compare()
 EligibilityEvaluator      profile vs. a program's minGpa / minLanguageScore
-ApplicationService        createApplication(), list(), get(), progress, timeline
+ApplicationService        createApplication(), list(), get(), progress, updateStatus(), timeline
 TimelineService           generateTimeline(application)
 TaskService               updateStatus(), findOverdue()
 ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
@@ -710,20 +734,17 @@ DocumentStorage           local disk storage outside the web root
 AdminReferenceService     admin CRUD for reference entities
 FinancialService          getPlan(), savePlan() (F12), assessProofOfFunds() (F13)
 ReadinessService          calculateReadiness(userId) → ReadinessReport          (F2)
-VisaRiskService           assess(userId, applicationId), latest(...)            (F14)
+VisaRiskService           assess(userId, applicationId), latest(...), findLatest(...)  (F14)
+PlanningService           departurePlan(), saveDeparturePlan() (F19), arrivalPlan(), saveArrivalPlan() (F20)
+DataCollectionService     source CRUD, collect(), collectDueSources() (scheduled), listPendingUpdates(), review()  (F23)
+UsageStatsService         buildStats()                                                 (F22)
+VerificationService       list(), check(), recordApproval(), expireOldChecks() (scheduled)  (F24)
+SourceFetcher             fetch(url) with size, time and private-address limits  (F23)
+ReferenceCatalog          maps a collected record to the admin request of its data type  (F23)
+ReadinessReviewService    buildReview(userId, applicationId)   combines F2/F10/F13/F14/F18  (F16)
 AiClientService           generateDocument(), nextQuestion(), interviewFeedback() (F11, F15)
 DocumentGenerationService generate(userId, request), list(...), get(...), update(...) (F11)
 InterviewService          start(), answer(), finish(), get(), list() → uses AiClientService  (F15)
-```
-
-### Planned
-
-```
-ReadinessReviewService    buildReview(application)   combines F2/F10/F13/F14/F18      (F16)
-PlanningService           generateDepartureTasks(), generateArrivalTasks()             (F19, F20)
-DataCollectionService     collectFromSources()        (scheduled job)                  (F23)
-VerificationService       verify(), markOutdated()                                    (F24)
-UsageStatsService         buildStats()                                                 (F22)
 ```
 
 ## 9. Repositories (Spring Data JPA)
@@ -749,7 +770,8 @@ GeneratedDocumentRepository findByProfileId, findByProfileIdAndDocType,
                             findByIdAndProfileId,
                             findFirstByProfileIdAndDocTypeOrderByVersionDesc   (F11)
 InterviewSessionRepository findByIdAndApplicationProfileUserId, findByApplicationIdAndApplicationProfileUserIdOrderByStartedAtDesc   (F15)
-ReferenceSourceRepository, VerificationRecordRepository
+ReferenceSourceRepository, CollectedUpdateRepository   (F23)
+VerificationRecordRepository findByTargetTypeAndTargetId, findByTargetTypeAndTargetIdIn   (F24)
 ```
 
 ## 10. Python AI service (FastAPI)

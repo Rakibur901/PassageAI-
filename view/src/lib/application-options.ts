@@ -22,6 +22,21 @@ export function applicationStatusLabel(status: ApplicationStatus): string {
   return APPLICATION_STATUS_LABELS[status]
 }
 
+const APPLICATION_STATUS_ACTIONS: Record<ApplicationStatus, string> = {
+  DRAFT: 'Move to draft',
+  IN_PROGRESS: 'Mark in progress',
+  SUBMITTED: 'Mark as submitted',
+  OFFER_RECEIVED: 'Record an offer',
+  VISA_APPLIED: 'Mark visa as applied',
+  VISA_APPROVED: 'Mark visa as approved',
+  COMPLETED: 'Mark as completed',
+  REJECTED: 'Record a rejection',
+}
+
+export function applicationStatusAction(status: ApplicationStatus): string {
+  return APPLICATION_STATUS_ACTIONS[status]
+}
+
 const APPLICATION_STATUS_TONES: Record<ApplicationStatus, BadgeTone> = {
   DRAFT: 'neutral',
   IN_PROGRESS: 'brand',

@@ -10,7 +10,7 @@ Four sprints plus a finished Sprint 0. Features are listed in **build order** in
 | 1 (done) | Profile, reference data and search | F1, F21, F4, F3, F6, F5 | 6 |
 | 2 (done) | Documents, timeline and tracking | F9, F7, F18, F8, F17, F10 | 6 |
 | 3 (done) | Finance, visa risk and AI | F12, F13, F2, F14, F11, F15 | 6 |
-| 4 | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
+| 4 (features done) | Planning, admin tools and release | F16, F19, F20, F23, F24, F22 | 6 |
 
 ## Migration ledger
 
@@ -33,10 +33,12 @@ Applied migrations live in `model/src/main/resources/db/migration/` and must nev
 | `V13` | `visa_risk_assessments`, `visa_risk_assessment_factors` | F14 | applied |
 | `V14` | `generated_documents` | F11 | applied |
 | `V15` | `interview_sessions`, `interview_messages` | F15 | applied |
-| `V16` | `reference_sources` | F23 | planned |
-| `V17` | `verification_records` | F24 | planned |
+| `V16` | `applications` travel dates (`departure_date`, `arrival_date`) | F19, F20 | in repo, auto-applies on next start |
+| `V17` | `reference_sources`, `collected_updates` | F23 | in repo, auto-applies on next start |
+| `V18` | `verification_records` | F24 | in repo, auto-applies on next start |
+| `V19` | `users.last_login_at` | F22 | in repo, auto-applies on next start |
 
-**Next free number is `V16`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
+**Next free number is `V20`.** Check the migration folder before adding a file; if the plan and the folder disagree, the folder wins and the plan gets renumbered. See `docs/database-migrations.md` before touching the schema.
 
 ## Sprint 0 — Done
 
@@ -246,32 +248,45 @@ dismisses its reminder; the document check moves from missing to complete.
 ### Tasks
 
 **F16 Application Readiness Review** *(proposed description: review overall readiness before submission by combining profile, documents, financial and visa assessments)*
-- [ ] Aggregate results from F2, F10, F13, F14, F18 into one review
-- [ ] Final checklist with blockers vs. warnings
-- [ ] React `ReadinessReviewPage`
+- [x] Aggregate results from F2, F10, F13, F14, F18 into one review
+- [x] Final checklist with blockers vs. warnings
+- [x] React `ReadinessReviewPage`
+- [x] No migration needed — the review is calculated on demand
 
-**F19 Departure Planning / F20 Arrival Planning**
-- [ ] Task templates (category `DEPARTURE` and `ARRIVAL`) generated for an application
-- [ ] Checklists for travel prep, documents to carry, accommodation, transport, essential services
-- [ ] React pages reuse the task list component from F18
+**F19 Departure Planning**
+- [x] Flyway `V16`: `applications.departure_date` and `arrival_date` (plan change: the checklist needs a date)
+- [x] Task templates (category `DEPARTURE`) generated for an application
+- [x] Checklist for travel prep, documents to carry, accommodation, transport
+- [x] Timeline regeneration and progress leave travel tasks alone
+- [x] React `DeparturePlanningPage` reuses the task list component from F18
+
+**F20 Arrival Planning**
+- [x] Task templates (category `ARRIVAL`) generated for an application
+- [x] Checklist for accommodation, transport, registration and essential services
+- [x] React `ArrivalPlanningPage` reuses the task list component from F18
 
 **F23 Automated Information Collection**
-- [ ] Flyway `V16`: `reference_sources`
-- [ ] `DataCollectionService` with a scheduled job fetching from configured sources
-- [ ] Updates go to a pending state for admin review instead of overwriting live data
+- [x] Flyway `V17`: `reference_sources` and `collected_updates` (plan change: pending updates need a table)
+- [x] `DataCollectionService` with a scheduled job fetching JSON feeds from configured sources
+- [x] Updates go to a pending state for admin review instead of overwriting live data
+- [x] React `AdminSourcesPage` (own page under `/admin/sources`, not a tab of `AdminDashboard`)
 
 **F24 Information Source Verification**
-- [ ] Flyway `V17`: `verification_records`
-- [ ] Track source URL, last retrieved date, verification status, who verified
-- [ ] Admin screen to mark data verified or outdated
+- [x] Flyway `V18`: `verification_records`
+- [x] Track source URL, last retrieved date, verification status, who verified
+- [x] Admin screen to mark data verified or outdated (`AdminVerificationPage`)
+- [x] Daily job marks checks older than 180 days outdated
 
 **F22 Platform Usage Monitoring**
-- [ ] Counts: users, applications by status, documents, active users
-- [ ] Charts on the admin dashboard
+- [x] Flyway `V19`: `users.last_login_at` (plan change: needed to count active users)
+- [x] Counts: users, applications by status, documents, active users
+- [x] Charts on the admin dashboard
 
 ### Release and wrap-up (reserve time for this)
-- [ ] Bug fixing and end-to-end testing of the main user journey
-- [ ] Deployment of backend, frontend and the Python service
+- [x] Application status past `IN_PROGRESS`: `PATCH /api/applications/{id}/status` and the step buttons on the tracking page. Steps only move forward: submitted, offer received, visa applied, visa approved, completed, with rejected after submitted or visa applied. Closed applications create no new reminders
+- [x] Bug fixing and end-to-end testing of the main user journey
+- [x] Dockerfiles, `docker-compose.yml`, `README.md` and `docs/deployment.md`
+- [ ] Deployment of backend, frontend and the Python service (follow `docs/deployment.md`)
 - [ ] Final report, diagrams and demo preparation
 
 **Cut order if time runs short:** F22, then F24, then F23. Nothing else depends on them.
