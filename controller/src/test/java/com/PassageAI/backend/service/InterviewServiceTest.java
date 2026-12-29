@@ -54,6 +54,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionOperations;
 
 @ExtendWith(MockitoExtension.class)
 class InterviewServiceTest {
@@ -79,7 +80,8 @@ class InterviewServiceTest {
 
     private InterviewService service() {
         return new InterviewService(sessionRepository, applicationRepository,
-                profileRepository, assessmentRepository, aiClientService, CLOCK);
+                profileRepository, assessmentRepository, aiClientService,
+                TransactionOperations.withoutTransaction(), CLOCK);
     }
 
     // ---- start ------------------------------------------------------------
@@ -318,6 +320,27 @@ class InterviewServiceTest {
         assertThat(exception.getStatus()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(exception.getMessage()).contains("already completed");
         verifyNoInteractions(aiClientService);
+        verify(sessionRepository, never()).save(any(InterviewSession.class));
+    }
+
+    @Test
+    void answerConflictsWhenAnotherRequestMovedTheConversationOn() {
+        Fixture fixture = fixture();
+        InterviewSession session = newSession(fixture);
+        session.addMessage(Speaker.INTERVIEWER, "Why this university?");
+        when(sessionRepository.findByIdAndApplicationProfileUserId(
+                session.getId(), fixture.user().getId())).thenReturn(Optional.of(session));
+        when(aiClientService.nextQuestion(any(AiInterviewRequest.class)))
+                .thenAnswer(invocation -> {
+                    session.addMessage(Speaker.APPLICANT, "Sent from another tab.");
+                    return "How will you fund your studies?";
+                });
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service().answer(fixture.user().getId(), session.getId(),
+                        new InterviewAnswerRequest("My answer")));
+
+        assertThat(exception.getStatus()).isEqualTo(HttpStatus.CONFLICT);
         verify(sessionRepository, never()).save(any(InterviewSession.class));
     }
 
