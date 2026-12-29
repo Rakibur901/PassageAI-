@@ -83,7 +83,9 @@ export function AuthPageLayout({
 
           <Card className="border-border/70">
             <CardHeader className="gap-2 pb-2">
-              <CardTitle className="heading-5">{title}</CardTitle>
+              <CardTitle className="heading-5">
+                <h1>{title}</h1>
+              </CardTitle>
               <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent className="pt-4">{children}</CardContent>

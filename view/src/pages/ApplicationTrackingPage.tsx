@@ -366,7 +366,7 @@ export function ApplicationTrackingPage() {
                       />
                     </div>
 
-                    {progress.nextTask ? (
+                    {progress.nextTask && progress.nextStatuses.length > 0 ? (
                       <div className="bg-sand-50 rounded-lg border border-border/70 p-4">
                         <p className="caption-3 text-brand-600">Next up</p>
                         <p className="title-3 mt-1">{progress.nextTask.title}</p>
