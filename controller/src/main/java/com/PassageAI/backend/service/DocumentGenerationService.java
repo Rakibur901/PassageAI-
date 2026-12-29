@@ -33,6 +33,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -47,6 +48,7 @@ public class DocumentGenerationService {
     private final ApplicantProfileRepository profileRepository;
     private final ApplicationRepository applicationRepository;
     private final AiClientService aiClientService;
+    private final TransactionOperations transactions;
     private final Clock clock;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -54,42 +56,45 @@ public class DocumentGenerationService {
                                      ApplicantProfileRepository profileRepository,
                                      ApplicationRepository applicationRepository,
                                      AiClientService aiClientService,
+                                     TransactionOperations transactions,
                                      Clock clock) {
         this.documentRepository = documentRepository;
         this.profileRepository = profileRepository;
         this.applicationRepository = applicationRepository;
         this.aiClientService = aiClientService;
+        this.transactions = transactions;
         this.clock = clock;
     }
 
-    @Transactional
+    /** The AI call runs between two short transactions, so it holds no connection. */
     public GeneratedDocumentResponse generate(UUID userId, GenerateDocumentRequest request) {
         if (request.docType() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Document type is required");
         }
 
-        ApplicantProfile profile = profileRepository.findByUserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Create your profile before generating documents"));
-
-        Application application = resolveApplication(profile, request.applicationId());
-        AiDocumentRequest aiRequest = buildAiRequest(request, profile, application);
+        AiDocumentRequest aiRequest = transactions.execute(status -> {
+            ApplicantProfile profile = requireProfile(userId);
+            return buildAiRequest(request, profile,
+                    resolveApplication(profile, request.applicationId()));
+        });
 
         // Call the AI service first: if it fails, nothing is stored.
         String content = aiClientService.generateDocument(aiRequest);
-
         String inputs = objectMapper.writeValueAsString(aiRequest);
-        int nextVersion = documentRepository
-                .findFirstByProfileIdAndDocTypeOrderByVersionDesc(
-                        profile.getId(), request.docType())
-                .map(existing -> existing.getVersion() + 1)
-                .orElse(1);
-        Instant generatedAt = Instant.now(clock);
 
-        GeneratedDocument document = new GeneratedDocument(
-                profile, application, request.docType(), inputs, content,
-                nextVersion, GenerationStatus.DRAFT, generatedAt);
-        return GeneratedDocumentResponse.from(documentRepository.save(document));
+        return transactions.execute(status -> {
+            ApplicantProfile profile = requireProfile(userId);
+            Application application = resolveApplication(profile, request.applicationId());
+            int nextVersion = documentRepository
+                    .findFirstByProfileIdAndDocTypeOrderByVersionDesc(
+                            profile.getId(), request.docType())
+                    .map(existing -> existing.getVersion() + 1)
+                    .orElse(1);
+            GeneratedDocument document = new GeneratedDocument(
+                    profile, application, request.docType(), inputs, content,
+                    nextVersion, GenerationStatus.DRAFT, Instant.now(clock));
+            return GeneratedDocumentResponse.from(documentRepository.save(document));
+        });
     }
 
     @Transactional(readOnly = true)
@@ -144,6 +149,12 @@ public class DocumentGenerationService {
         GeneratedDocument document = requireOwned(userId, id);
         document.updateContent(request.content(), request.status());
         return GeneratedDocumentResponse.from(documentRepository.save(document));
+    }
+
+    private ApplicantProfile requireProfile(UUID userId) {
+        return profileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Create your profile before generating documents"));
     }
 
     private Application resolveApplication(ApplicantProfile profile, UUID applicationId) {

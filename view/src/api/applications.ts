@@ -2,6 +2,7 @@ import type { PageResponse } from '@/types/search'
 import type {
   ApplicationDetail,
   ApplicationProgress,
+  ApplicationStatus,
   ApplicationSummary,
   CreateApplicationInput,
   TaskRecord,
@@ -53,6 +54,17 @@ export async function getApplicationProgress(
 ): Promise<ApplicationProgress> {
   const { data } = await api.get<ApplicationProgress>(
     `/applications/${id}/progress`,
+  )
+  return data
+}
+
+export async function updateApplicationStatus(
+  id: string,
+  status: ApplicationStatus,
+): Promise<ApplicationProgress> {
+  const { data } = await api.patch<ApplicationProgress>(
+    `/applications/${id}/status`,
+    { status },
   )
   return data
 }

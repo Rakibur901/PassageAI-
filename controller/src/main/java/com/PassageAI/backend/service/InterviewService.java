@@ -22,6 +22,7 @@ import com.PassageAI.backend.repository.InterviewSessionRepository;
 import com.PassageAI.backend.repository.VisaRiskAssessmentRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +33,16 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Mock visa interviews backed by the Python AI service (F15). The service owns
  * ownership checks, session state, transcript ordering and the visa context
  * sent to the AI service; the AI service only returns the next question or the
  * final score and feedback.
+ *
+ * <p>Calls to the AI service can take many seconds, so they run between two short
+ * transactions instead of holding a database connection while they wait.</p>
  */
 @Service
 public class InterviewService {
@@ -47,6 +52,7 @@ public class InterviewService {
     private final ApplicantProfileRepository profileRepository;
     private final VisaRiskAssessmentRepository assessmentRepository;
     private final AiClientService aiClientService;
+    private final TransactionOperations transactions;
     private final Clock clock;
 
     public InterviewService(InterviewSessionRepository interviewSessionRepository,
@@ -54,68 +60,84 @@ public class InterviewService {
                             ApplicantProfileRepository profileRepository,
                             VisaRiskAssessmentRepository assessmentRepository,
                             AiClientService aiClientService,
+                            TransactionOperations transactions,
                             Clock clock) {
         this.interviewSessionRepository = interviewSessionRepository;
         this.applicationRepository = applicationRepository;
         this.profileRepository = profileRepository;
         this.assessmentRepository = assessmentRepository;
         this.aiClientService = aiClientService;
+        this.transactions = transactions;
         this.clock = clock;
     }
 
     /** Starts a session and stores the interviewer's first question. */
-    @Transactional
     public InterviewSessionResponse start(UUID userId, UUID applicationId) {
-        Application application = requireOwnedApplication(userId, applicationId);
-        Map<String, Object> context = buildContext(application);
-        String question = aiClientService.nextQuestion(
-                new AiInterviewRequest(context, List.of()));
+        AiInterviewRequest request = transactions.execute(status -> new AiInterviewRequest(
+                buildContext(requireOwnedApplication(userId, applicationId)), List.of()));
 
-        InterviewSession session = new InterviewSession(application, Instant.now(clock));
-        session.addMessage(Speaker.INTERVIEWER, question);
-        return toResponse(interviewSessionRepository.save(session));
+        String question = aiClientService.nextQuestion(request);
+
+        return transactions.execute(status -> {
+            InterviewSession session = new InterviewSession(
+                    requireOwnedApplication(userId, applicationId), Instant.now(clock));
+            session.addMessage(Speaker.INTERVIEWER, question);
+            return toResponse(interviewSessionRepository.save(session));
+        });
     }
 
     /** Appends the applicant's answer and the interviewer's next question. */
-    @Transactional
     public InterviewSessionResponse answer(UUID userId, UUID interviewId,
                                            InterviewAnswerRequest request) {
-        InterviewSession session = requireOwnedSession(userId, interviewId);
-        requireInProgress(session);
-
         String content = request == null || request.content() == null
                 ? ""
                 : request.content().trim();
-        if (content.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Answer cannot be blank");
-        }
 
-        session.addMessage(Speaker.APPLICANT, content);
-        Map<String, Object> context = buildContext(session.getApplication());
-        String question = aiClientService.nextQuestion(
-                new AiInterviewRequest(context, conversation(session)));
-        session.addMessage(Speaker.INTERVIEWER, question);
-        return toResponse(interviewSessionRepository.save(session));
+        AiInterviewRequest aiRequest = transactions.execute(status -> {
+            InterviewSession session = requireOwnedSession(userId, interviewId);
+            requireInProgress(session);
+            if (content.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Answer cannot be blank");
+            }
+            List<AiInterviewMessage> messages = new ArrayList<>(conversation(session));
+            messages.add(new AiInterviewMessage(Speaker.APPLICANT.name(), content));
+            return new AiInterviewRequest(buildContext(session.getApplication()), messages);
+        });
+
+        String question = aiClientService.nextQuestion(aiRequest);
+
+        return transactions.execute(status -> {
+            InterviewSession session = requireOwnedSession(userId, interviewId);
+            requireUnchanged(session, aiRequest.messages().size() - 1);
+            session.addMessage(Speaker.APPLICANT, content);
+            session.addMessage(Speaker.INTERVIEWER, question);
+            return toResponse(interviewSessionRepository.save(session));
+        });
     }
 
     /** Ends the session with the AI service's score and written feedback. */
-    @Transactional
     public InterviewSessionResponse finish(UUID userId, UUID interviewId) {
-        InterviewSession session = requireOwnedSession(userId, interviewId);
-        requireInProgress(session);
+        AiInterviewRequest aiRequest = transactions.execute(status -> {
+            InterviewSession session = requireOwnedSession(userId, interviewId);
+            requireInProgress(session);
+            boolean hasApplicantAnswer = session.getMessages().stream()
+                    .anyMatch(message -> message.getSpeaker() == Speaker.APPLICANT);
+            if (!hasApplicantAnswer) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Answer at least one question before finishing the interview");
+            }
+            return new AiInterviewRequest(
+                    buildContext(session.getApplication()), conversation(session));
+        });
 
-        boolean hasApplicantAnswer = session.getMessages().stream()
-                .anyMatch(message -> message.getSpeaker() == Speaker.APPLICANT);
-        if (!hasApplicantAnswer) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Answer at least one question before finishing the interview");
-        }
+        AiInterviewFeedbackResponse feedback = aiClientService.interviewFeedback(aiRequest);
 
-        Map<String, Object> context = buildContext(session.getApplication());
-        AiInterviewFeedbackResponse feedback = aiClientService.interviewFeedback(
-                new AiInterviewRequest(context, conversation(session)));
-        session.finish(feedback.score(), feedback.feedback(), Instant.now(clock));
-        return toResponse(interviewSessionRepository.save(session));
+        return transactions.execute(status -> {
+            InterviewSession session = requireOwnedSession(userId, interviewId);
+            requireUnchanged(session, aiRequest.messages().size());
+            session.finish(feedback.score(), feedback.feedback(), Instant.now(clock));
+            return toResponse(interviewSessionRepository.save(session));
+        });
     }
 
     /** Returns one owned session with its ordered transcript. */
@@ -197,6 +219,15 @@ public class InterviewService {
         if (session.getStatus() != InterviewStatus.IN_PROGRESS) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "This interview session is already completed");
+        }
+    }
+
+    /** Rejects a reply that belongs to a conversation another request has moved on. */
+    private static void requireUnchanged(InterviewSession session, int messageCount) {
+        requireInProgress(session);
+        if (session.getMessages().size() != messageCount) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "This interview changed while you were answering. Reload it and try again.");
         }
     }
 

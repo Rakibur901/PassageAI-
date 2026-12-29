@@ -149,7 +149,7 @@ class ReadinessReviewServiceTest {
     private ReadinessReviewResponse review() {
         when(applicationService.progress(USER, APPLICATION)).thenReturn(
                 new ApplicationProgressResponse(APPLICATION, ApplicationStatus.IN_PROGRESS,
-                        50, 10, 5, 1, overdue, null, List.of()));
+                        ApplicationStatus.IN_PROGRESS.nextStatuses(), null, 50, 10, 5, 1, overdue, null, List.of()));
         when(readinessService.calculateReadiness(USER)).thenReturn(new ReadinessReport(
                 80, List.of(), Map.of("profile", profile, "language", language)));
         when(documentValidationService.check(USER, APPLICATION)).thenReturn(

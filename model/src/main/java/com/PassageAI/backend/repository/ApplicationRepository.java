@@ -13,7 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
 
-    @EntityGraph(attributePaths = {"university", "program"})
+    /** Tasks load in batches: fetching them here would page in memory. */
+    @EntityGraph(attributePaths = {"university", "program", "timeline"})
     Page<Application> findByProfileId(UUID profileId, Pageable pageable);
 
     /** Ownership is part of the lookup, so another applicant's id is a 404. */
