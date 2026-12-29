@@ -283,9 +283,10 @@ dismisses its reminder; the document check moves from missing to complete.
 - [x] Charts on the admin dashboard
 
 ### Release and wrap-up (reserve time for this)
-- [ ] Known gap: nothing moves an application past `IN_PROGRESS`. `SUBMITTED` and the later statuses exist, but there is no endpoint or button to set them
-- [ ] Bug fixing and end-to-end testing of the main user journey
-- [ ] Deployment of backend, frontend and the Python service
+- [x] Application status past `IN_PROGRESS`: `PATCH /api/applications/{id}/status` and the step buttons on the tracking page. Steps only move forward: submitted, offer received, visa applied, visa approved, completed, with rejected after submitted or visa applied. Closed applications create no new reminders
+- [x] Bug fixing and end-to-end testing of the main user journey
+- [x] Dockerfiles, `docker-compose.yml`, `README.md` and `docs/deployment.md`
+- [ ] Deployment of backend, frontend and the Python service (follow `docs/deployment.md`)
 - [ ] Final report, diagrams and demo preparation
 
 **Cut order if time runs short:** F22, then F24, then F23. Nothing else depends on them.

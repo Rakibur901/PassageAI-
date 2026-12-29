@@ -669,6 +669,7 @@ DataSourceController               /api/admin                 (F23, F24, ADMIN o
 ApplicationController              /api/applications          (F7, F10, F18)
   GET    POST
   GET /{id}   GET /{id}/progress
+  PATCH /{id}/status                 (F18, forward only, 409 otherwise)
   POST /{id}/timeline    GET /{id}/timeline
   GET /{id}/document-check           (F10)
   GET /{id}/readiness-review         (F16)
@@ -722,7 +723,7 @@ ScholarshipShortlistService  list(), add(), remove() for the scholarship shortli
 OccupationService         search(), compare()
 HospitalService           search(), compare()
 EligibilityEvaluator      profile vs. a program's minGpa / minLanguageScore
-ApplicationService        createApplication(), list(), get(), progress, timeline
+ApplicationService        createApplication(), list(), get(), progress, updateStatus(), timeline
 TimelineService           generateTimeline(application)
 TaskService               updateStatus(), findOverdue()
 ReminderService           createDueReminders(), sendDueReminders()   (scheduled jobs)
