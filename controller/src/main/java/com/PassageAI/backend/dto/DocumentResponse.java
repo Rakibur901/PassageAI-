@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Document metadata for the owner. The storage key is deliberately absent. */
+/** Document metadata for the owner. The internal storage key is deliberately absent. */
 public record DocumentResponse(
         UUID id,
         DocumentType type,
@@ -18,6 +18,9 @@ public record DocumentResponse(
         boolean expired,
         ValidationStatus validationStatus,
         String validationNotes,
+        boolean localOnly,
+        String fileSha256,
+        String externalLink,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -32,6 +35,9 @@ public record DocumentResponse(
                 document.isExpired(),
                 document.getValidationStatus(),
                 document.getValidationNotes(),
+                document.isLocalOnly(),
+                document.getFileSha256(),
+                document.getExternalLink(),
                 document.getCreatedAt(),
                 document.getUpdatedAt());
     }

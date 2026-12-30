@@ -167,12 +167,15 @@ public class DocumentValidationService {
             problems.add("The file is %s, larger than the 10 MB limit."
                     .formatted(formatBytes(document.getSizeBytes())));
         }
-        if (!documentStorage.exists(document.getStoragePath())) {
+        if (!document.isLocalOnly() && !documentStorage.exists(document.getStoragePath())) {
             problems.add("The stored file is missing. Upload it again.");
         }
         if (document.getExpiryDate() != null && document.isExpired(today)) {
-            problems.add("Expired on %s. Upload a current copy."
-                    .formatted(document.getExpiryDate().format(NOTE_DATE)));
+            problems.add(document.isLocalOnly()
+                    ? "Expired on %s. Verify a current copy on your device."
+                            .formatted(document.getExpiryDate().format(NOTE_DATE))
+                    : "Expired on %s. Upload a current copy."
+                            .formatted(document.getExpiryDate().format(NOTE_DATE)));
         }
         if (document.getExpiryDate() == null
                 && EXPIRY_REQUIRED.contains(document.getType())) {
@@ -185,7 +188,8 @@ public class DocumentValidationService {
         if (!notices.isEmpty()) {
             return new Outcome(ValidationStatus.NEEDS_REVIEW, String.join(" ", notices));
         }
-        String base = "%s, %s.".formatted(labelFor(document.getContentType()),
+        String mode = document.isLocalOnly() ? "Verified locally (zero-upload). " : "";
+        String base = "%s%s, %s.".formatted(mode, labelFor(document.getContentType()),
                 formatBytes(document.getSizeBytes()));
         String expiry = document.getExpiryDate() == null
                 ? "All checks passed."

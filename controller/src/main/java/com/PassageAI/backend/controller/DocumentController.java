@@ -3,6 +3,7 @@ package com.PassageAI.backend.controller;
 import com.PassageAI.backend.dto.DocumentDownload;
 import com.PassageAI.backend.dto.DocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.RegisterLocalDocumentRequest;
 import com.PassageAI.backend.dto.UpdateDocumentRequest;
 import com.PassageAI.backend.entity.DocumentType;
 import com.PassageAI.backend.security.UserPrincipal;
@@ -51,6 +52,20 @@ public class DocumentController {
                              DocumentValidationService validationService) {
         this.documentService = documentService;
         this.validationService = validationService;
+    }
+
+    /**
+     * Zero-upload privacy endpoint: records locally verified metadata (no raw
+     * file bytes sent) and immediately runs validation rules so readiness scores
+     * update right away.
+     */
+    @PostMapping("/local")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse registerLocal(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody RegisterLocalDocumentRequest request) {
+        DocumentResponse created = documentService.registerLocal(principal.id(), request);
+        return validationService.validate(principal.id(), created.id());
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

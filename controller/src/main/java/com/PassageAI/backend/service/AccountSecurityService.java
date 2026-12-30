@@ -143,7 +143,9 @@ public class AccountSecurityService {
 
         List<Document> documents = documentRepository.findByOwnerIdOrderByCreatedAtDesc(userId);
         for (Document document : documents) {
-            documentStorage.delete(document.getStoragePath());
+            if (!document.isLocalOnly()) {
+                documentStorage.delete(document.getStoragePath());
+            }
         }
 
         userRepository.delete(user);

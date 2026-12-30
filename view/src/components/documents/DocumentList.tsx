@@ -1,8 +1,10 @@
 import {
+  ArrowSquareOutIcon,
   DownloadSimpleIcon,
   FileIcon,
   FileImageIcon,
   FilePdfIcon,
+  LockKeyIcon,
   PencilSimpleIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
@@ -40,24 +42,35 @@ export function DocumentList({
   onDelete,
 }: DocumentListProps) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2.5">
       {documents.map((document) => {
         const validation = VALIDATION_STATUS_META[document.validationStatus]
         return (
           <li
             key={document.id}
-            className="bg-card flex flex-wrap items-start gap-3 rounded-xl border border-border/80 p-4 sm:flex-nowrap sm:items-center"
+            className="bg-card flex flex-wrap items-start gap-3 rounded-2xl border border-border/80 p-4 sm:flex-nowrap sm:items-center"
           >
-            <span className="bg-brand-50 text-brand-600 flex size-10 shrink-0 items-center justify-center rounded-lg">
+            <span className="bg-brand-50 text-brand-600 flex size-10 shrink-0 items-center justify-center rounded-xl">
               {documentIcon(document.contentType)}
             </span>
 
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="title-3 truncate">{document.fileName}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="title-3 truncate">{document.fileName}</p>
+                {document.localOnly ? (
+                  <Badge tone="success">
+                    <LockKeyIcon weight="fill" className="size-3" />
+                    On your device
+                  </Badge>
+                ) : null}
+              </div>
               <p className="caption-2 text-muted-foreground">
                 {documentTypeLabel(document.type)} ·{' '}
-                {formatFileSize(document.sizeBytes)} · uploaded{' '}
+                {formatFileSize(document.sizeBytes)} · checked{' '}
                 {formatDate(document.createdAt.slice(0, 10))}
+                {document.fileSha256
+                  ? ` · SHA-256 ${document.fileSha256.slice(0, 10)}…`
+                  : ''}
               </p>
             </div>
 
@@ -72,16 +85,38 @@ export function DocumentList({
             </div>
 
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Download ${document.fileName}`}
-                disabled={busyId === document.id}
-                onClick={() => onDownload(document)}
-              >
-                <DownloadSimpleIcon className="size-4" />
-              </Button>
+              {document.externalLink ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  asChild
+                  aria-label={`Open personal link for ${document.fileName}`}
+                  title="Open your private Drive / cloud link"
+                >
+                  <a
+                    href={document.externalLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ArrowSquareOutIcon className="size-4" />
+                  </a>
+                </Button>
+              ) : null}
+
+              {!document.localOnly ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Download ${document.fileName}`}
+                  disabled={busyId === document.id}
+                  onClick={() => onDownload(document)}
+                >
+                  <DownloadSimpleIcon className="size-4" />
+                </Button>
+              ) : null}
+
               <Button
                 type="button"
                 variant="ghost"

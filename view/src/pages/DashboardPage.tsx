@@ -100,8 +100,8 @@ const tools: WorkspaceTool[] = [
   {
     to: '/documents',
     icon: FilesIcon,
-    title: 'Documents Vault',
-    description: 'Upload, organize, and download the files each application requires.',
+    title: 'Document Tracker',
+    description: 'Verify passports, photos & PDFs locally on your device—zero server uploads.',
     category: 'ai-docs',
     accent: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
   },

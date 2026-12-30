@@ -3,6 +3,7 @@ package com.PassageAI.backend.service;
 import com.PassageAI.backend.dto.DocumentDownload;
 import com.PassageAI.backend.dto.DocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.RegisterLocalDocumentRequest;
 import com.PassageAI.backend.dto.UpdateDocumentRequest;
 import com.PassageAI.backend.entity.Document;
 import com.PassageAI.backend.entity.DocumentType;
@@ -12,6 +13,7 @@ import com.PassageAI.backend.exception.ResourceNotFoundException;
 import com.PassageAI.backend.repository.DocumentRepository;
 import com.PassageAI.backend.repository.UserRepository;
 import java.io.IOException;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Map;
@@ -110,6 +112,43 @@ public class DocumentService {
         }
     }
 
+    /**
+     * Registers a zero-upload document record checked locally in the user's browser.
+     * No binary bytes are uploaded or persisted on the server.
+     */
+    @Transactional
+    public DocumentResponse registerLocal(UUID userId, RegisterLocalDocumentRequest request) {
+        String contentType = normaliseContentType(request.contentType());
+        String extension = ALLOWED_TYPES.get(contentType);
+        if (extension == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Only PDF, JPEG and PNG files are allowed");
+        }
+        if (request.sizeBytes() <= 0 || request.sizeBytes() > MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "The file must be between 1 byte and 10 MB");
+        }
+        String validatedLink = validateExternalLink(request.externalLink());
+
+        User owner = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        String fileName = sanitiseFileName(request.fileName(), extension);
+        String placeholderKey = "local:" + UUID.randomUUID();
+
+        Document document = new Document(
+                owner,
+                request.type(),
+                fileName,
+                contentType,
+                request.sizeBytes(),
+                placeholderKey,
+                request.expiryDate(),
+                true,
+                request.fileSha256(),
+                validatedLink);
+        return DocumentResponse.from(documentRepository.save(document));
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<DocumentResponse> list(UUID userId, DocumentType type,
                                                int page, int size) {
@@ -124,6 +163,10 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public DocumentDownload download(UUID userId, UUID documentId) {
         Document document = requireOwned(userId, documentId);
+        if (document.isLocalOnly()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "This document is stored only on your device (zero-upload privacy mode)");
+        }
         return new DocumentDownload(
                 document.getFileName(),
                 document.getContentType(),
@@ -134,24 +177,49 @@ public class DocumentService {
     public DocumentResponse update(UUID userId, UUID documentId,
                                    UpdateDocumentRequest request) {
         if (request.fileName() == null && request.type() == null
-                && request.expiryDate() == null) {
+                && request.expiryDate() == null && request.externalLink() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Provide a file name, type or expiry date to update");
+                    "Provide a file name, type, expiry date or personal link to update");
         }
 
         Document document = requireOwned(userId, documentId);
         String fileName = request.fileName() == null
                 ? null
                 : sanitiseFileName(request.fileName(), extensionFor(document.getContentType()));
-        document.updateMetadata(fileName, request.type(), request.expiryDate());
+        if (fileName != null || request.type() != null || request.expiryDate() != null) {
+            document.updateMetadata(fileName, request.type(), request.expiryDate());
+        }
+        if (request.externalLink() != null) {
+            document.updateExternalLink(
+                    request.externalLink().isEmpty() ? null : validateExternalLink(request.externalLink()));
+        }
         return DocumentResponse.from(documentRepository.save(document));
     }
 
     @Transactional
     public void delete(UUID userId, UUID documentId) {
         Document document = requireOwned(userId, documentId);
-        documentStorage.delete(document.getStoragePath());
+        if (!document.isLocalOnly()) {
+            documentStorage.delete(document.getStoragePath());
+        }
         documentRepository.delete(document);
+    }
+
+    static String validateExternalLink(String rawLink) {
+        if (rawLink == null || rawLink.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(rawLink.trim());
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getHost().isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Personal cloud links must use https:// (for example Google Drive or OneDrive)");
+            }
+            return uri.toString();
+        } catch (IllegalArgumentException exception) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Personal cloud link is not a valid HTTPS URL");
+        }
     }
 
     private Document requireOwned(UUID userId, UUID documentId) {

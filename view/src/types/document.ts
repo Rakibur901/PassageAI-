@@ -60,8 +60,22 @@ export interface DocumentRecord {
   expired: boolean
   validationStatus: ValidationStatus
   validationNotes: string | null
+  /** True when checked locally in the browser with zero bytes uploaded. */
+  localOnly: boolean
+  fileSha256: string | null
+  externalLink: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface RegisterLocalDocumentInput {
+  type: DocumentType
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  expiryDate?: string
+  fileSha256?: string
+  externalLink?: string
 }
 
 export interface UploadDocumentInput {
@@ -74,4 +88,5 @@ export interface UpdateDocumentInput {
   fileName?: string
   type?: DocumentType
   expiryDate?: string
+  externalLink?: string
 }

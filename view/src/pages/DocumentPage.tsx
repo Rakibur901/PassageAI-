@@ -1,18 +1,20 @@
-import { FolderOpenIcon } from '@phosphor-icons/react'
+import { FolderOpenIcon, ShieldCheckIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import {
   deleteDocument,
   downloadDocument,
   listDocuments,
+  registerLocalDocument,
   updateDocument,
-  uploadDocument,
+  validateDocument,
 } from '@/api/documents'
 import { getApiErrorMessage } from '@/api/errors'
 import { DocumentList } from '@/components/documents/DocumentList'
 import { DocumentUploadCard } from '@/components/documents/DocumentUploadCard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
@@ -29,8 +31,8 @@ import type { PageResponse } from '@/types/search'
 import type {
   DocumentRecord,
   DocumentType,
+  RegisterLocalDocumentInput,
   UpdateDocumentInput,
-  UploadDocumentInput,
 } from '@/types/document'
 
 const PAGE_SIZE = 12
@@ -43,7 +45,7 @@ export function DocumentPage() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
-  const [isUploading, setIsUploading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -51,6 +53,7 @@ export function DocumentPage() {
   const [editName, setEditName] = useState('')
   const [editType, setEditType] = useState<DocumentType>('OTHER')
   const [editExpiry, setEditExpiry] = useState('')
+  const [editLink, setEditLink] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -86,15 +89,15 @@ export function DocumentPage() {
     }
   }, [filterType, page, reloadKey])
 
-  async function handleUpload(input: UploadDocumentInput) {
-    setIsUploading(true)
+  async function handleRegisterLocal(input: RegisterLocalDocumentInput) {
+    setIsSubmitting(true)
     setActionError(null)
     try {
-      await uploadDocument(input)
+      await registerLocalDocument(input)
       setPage(0)
       setReloadKey((key) => key + 1)
     } finally {
-      setIsUploading(false)
+      setIsSubmitting(false)
     }
   }
 
@@ -125,6 +128,7 @@ export function DocumentPage() {
     setEditName(document.fileName)
     setEditType(document.type)
     setEditExpiry(document.expiryDate ?? '')
+    setEditLink(document.externalLink ?? '')
     setEditError(null)
   }
 
@@ -136,11 +140,21 @@ export function DocumentPage() {
 
     const fileName = editName.trim()
     if (!fileName) {
-      setEditError('A file name is required.')
+      setEditError('A document name is required.')
       return
     }
 
-    const input: UpdateDocumentInput = { fileName, type: editType }
+    const trimmedLink = editLink.trim()
+    if (trimmedLink && !trimmedLink.startsWith('https://')) {
+      setEditError('Personal cloud links must start with https://.')
+      return
+    }
+
+    const input: UpdateDocumentInput = {
+      fileName,
+      type: editType,
+      externalLink: trimmedLink,
+    }
     if (editExpiry) {
       input.expiryDate = editExpiry
     }
@@ -148,7 +162,10 @@ export function DocumentPage() {
     setIsSaving(true)
     setEditError(null)
     try {
-      await updateDocument(editTarget.id, input)
+      const updated = await updateDocument(editTarget.id, input)
+      if (updated.localOnly) {
+        await validateDocument(updated.id)
+      }
       setEditTarget(null)
       setReloadKey((key) => key + 1)
     } catch (saveError: unknown) {
@@ -197,17 +214,25 @@ export function DocumentPage() {
       <AppHeader />
 
       <section className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6">
-        <header className="max-w-[680px] space-y-2">
-          <p className="caption-3 text-brand-600">Documents</p>
-          <h1 className="heading-4 text-balance">Keep every document in one place</h1>
-          <p className="body-3 text-muted-foreground">
-            Upload your passport, transcripts, CV and financial proof. Only you
-            can see these files, and you can download or remove them at any
-            time.
+        <header className="space-y-3">
+          <Badge tone="success">
+            <ShieldCheckIcon weight="fill" className="size-3.5" />
+            Zero-Upload Privacy Mode
+          </Badge>
+          <h1 className="heading-3 text-balance">
+            Verify documents privately on your own device
+          </h1>
+          <p className="body-3 text-muted-foreground max-w-2xl">
+            Your passports, NIDs, photos, and bank statements never touch our servers.
+            Run local format and size checks in your browser, track expiry dates for your
+            Readiness Score, and optionally link to your own Google Drive or OneDrive folder.
           </p>
         </header>
 
-        <DocumentUploadCard onUpload={handleUpload} isUploading={isUploading} />
+        <DocumentUploadCard
+          onRegisterLocal={handleRegisterLocal}
+          isSubmitting={isSubmitting}
+        />
 
         {actionError ? (
           <Alert variant="destructive">{actionError}</Alert>
@@ -234,7 +259,7 @@ export function DocumentPage() {
           {data ? (
             <p className="caption-2 text-muted-foreground">
               {data.totalItems}{' '}
-              {data.totalItems === 1 ? 'document' : 'documents'}
+              {data.totalItems === 1 ? 'document tracked' : 'documents tracked'}
               {filterType ? ` · ${documentTypeLabel(filterType)}` : ''}
             </p>
           ) : null}
@@ -271,12 +296,12 @@ export function DocumentPage() {
 
         {!error && !isLoading && documents.length === 0 ? (
           <EmptyState
-            icon={<FolderOpenIcon />}
-            title={filterType ? 'No documents of this type' : 'No documents yet'}
+            icon={<FolderOpenIcon weight="duotone" />}
+            title={filterType ? 'No documents of this type' : 'No documents tracked yet'}
             description={
               filterType
-                ? 'Try another document type or upload a new file above.'
-                : 'Upload your first document above. PDF, JPEG and PNG files up to 10 MB are supported.'
+                ? 'Try another document type or check a new document above.'
+                : 'Inspect your first file locally above (zero bytes uploaded) or add a checklist record with an optional Google Drive link.'
             }
             action={
               filterType ? (
@@ -331,9 +356,9 @@ export function DocumentPage() {
 
       {editTarget ? (
         <Dialog
-          title="Edit document"
+          title="Edit document record"
           eyebrow={editTarget.fileName}
-          description="Rename the file, change its type or update the expiry date."
+          description="Update the label, document type, expiry date, or personal cloud link."
           onClose={() => setEditTarget(null)}
           footer={
             <>
@@ -352,7 +377,7 @@ export function DocumentPage() {
         >
           <form id="edit-document-form" className="space-y-4" onSubmit={submitEdit}>
             <div className="space-y-1.5">
-              <Label htmlFor="edit-document-name">File name</Label>
+              <Label htmlFor="edit-document-name">Document label</Label>
               <Input
                 id="edit-document-name"
                 value={editName}
@@ -389,6 +414,19 @@ export function DocumentPage() {
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-document-link">
+                Personal Google Drive / OneDrive link (optional)
+              </Label>
+              <Input
+                id="edit-document-link"
+                type="url"
+                value={editLink}
+                onChange={(event) => setEditLink(event.target.value)}
+                placeholder="https://drive.google.com/file/d/..."
+              />
+            </div>
+
             {editError ? <Alert variant="destructive">{editError}</Alert> : null}
           </form>
         </Dialog>
@@ -396,9 +434,9 @@ export function DocumentPage() {
 
       {deleteTarget ? (
         <Dialog
-          title="Delete document"
+          title="Remove document record"
           eyebrow={deleteTarget.fileName}
-          description="This permanently removes the file and cannot be undone."
+          description="Removes this record from your PassageAI checklist. Your local file on your device is not touched."
           onClose={() => setDeleteTarget(null)}
           footer={
             <>
@@ -415,17 +453,17 @@ export function DocumentPage() {
                 disabled={isDeleting}
                 onClick={confirmDelete}
               >
-                {isDeleting ? 'Deleting…' : 'Delete document'}
+                {isDeleting ? 'Removing…' : 'Remove record'}
               </Button>
             </>
           }
         >
           <p className="body-3 text-muted-foreground">
-            Are you sure you want to delete{' '}
+            Are you sure you want to remove{' '}
             <span className="text-foreground font-semibold">
               {deleteTarget.fileName}
-            </span>
-            ? You can upload it again later if needed.
+            </span>{' '}
+            from your checklist?
           </p>
         </Dialog>
       ) : null}

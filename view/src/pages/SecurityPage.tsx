@@ -43,8 +43,8 @@ const securityProtections = [
     detail: 'Changing or resetting your password immediately invalidates all prior tokens.',
   },
   {
-    title: 'Private document vault',
-    detail: 'Every uploaded PDF/image is magic-byte verified and scoped strictly to your account.',
+    title: 'Zero-upload document checks',
+    detail: 'Passports, NIDs, photos, and bank files are verified locally in your browser—0 bytes uploaded.',
   },
   {
     title: 'Minimized AI payloads',

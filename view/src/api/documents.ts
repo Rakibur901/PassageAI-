@@ -3,6 +3,7 @@ import type {
   DocumentCheck,
   DocumentRecord,
   DocumentType,
+  RegisterLocalDocumentInput,
   UpdateDocumentInput,
   UploadDocumentInput,
 } from '@/types/document'
@@ -25,6 +26,14 @@ export async function listDocuments(
       ...(query.type ? { type: query.type } : {}),
     },
   })
+  return data
+}
+
+/** Zero-upload privacy registration: sends only verified metadata, never raw files. */
+export async function registerLocalDocument(
+  input: RegisterLocalDocumentInput,
+): Promise<DocumentRecord> {
+  const { data } = await api.post<DocumentRecord>('/documents/local', input)
   return data
 }
 

@@ -48,16 +48,35 @@ public class Document extends BaseEntity {
     @Column(name = "validation_notes", columnDefinition = "TEXT")
     private String validationNotes;
 
+    @Column(name = "local_only", nullable = false)
+    private boolean localOnly;
+
+    @Column(name = "file_sha256", length = 64)
+    private String fileSha256;
+
+    @Column(name = "external_link", length = 500)
+    private String externalLink;
+
     protected Document() {
         // Required by JPA.
     }
 
     public Document(User owner, DocumentType type, String fileName, String contentType,
                     long sizeBytes, String storagePath, LocalDate expiryDate) {
+        this(owner, type, fileName, contentType, sizeBytes, storagePath, expiryDate,
+                false, null, null);
+    }
+
+    public Document(User owner, DocumentType type, String fileName, String contentType,
+                    long sizeBytes, String storagePath, LocalDate expiryDate,
+                    boolean localOnly, String fileSha256, String externalLink) {
         this.owner = owner;
         this.contentType = contentType;
         this.sizeBytes = sizeBytes;
         this.storagePath = storagePath;
+        this.localOnly = localOnly;
+        this.fileSha256 = fileSha256;
+        this.externalLink = externalLink;
         this.validationStatus = ValidationStatus.NOT_VALIDATED;
         updateMetadata(fileName, type, expiryDate);
     }
@@ -78,6 +97,10 @@ public class Document extends BaseEntity {
         }
         this.validationStatus = ValidationStatus.NOT_VALIDATED;
         this.validationNotes = null;
+    }
+
+    public void updateExternalLink(String externalLink) {
+        this.externalLink = externalLink;
     }
 
     /** Filled in by F10; kept on the entity so the status survives re-uploads. */
@@ -129,5 +152,17 @@ public class Document extends BaseEntity {
 
     public String getValidationNotes() {
         return validationNotes;
+    }
+
+    public boolean isLocalOnly() {
+        return localOnly;
+    }
+
+    public String getFileSha256() {
+        return fileSha256;
+    }
+
+    public String getExternalLink() {
+        return externalLink;
     }
 }

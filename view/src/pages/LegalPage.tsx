@@ -95,12 +95,14 @@ export function PrivacyPage() {
           ),
         },
         {
-          heading: 'Uploaded documents',
+          heading: 'Zero-upload document privacy',
           body: (
             <p>
-              Uploaded files are validated against their true binary signatures (PDF, JPEG,
-              or PNG only), renamed to random storage keys, served with forced download
-              headers, and stored in private access-controlled storage.
+              Sensitive personal documents—such as passports, NIDs, photos, transcripts,
+              and bank statements—are inspected locally inside your browser (magic-byte
+              format, size, resolution, and SHA-256 fingerprint) and never uploaded to
+              PassageAI&apos;s servers. Only checklist metadata, expiry dates, and any
+              personal cloud bookmark link you choose to add are saved to your account.
             </p>
           ),
         },

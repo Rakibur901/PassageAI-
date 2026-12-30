@@ -14,7 +14,14 @@ public record UpdateDocumentRequest(
 
         DocumentType type,
 
-        LocalDate expiryDate) {
+        LocalDate expiryDate,
+
+        @Size(max = 500, message = "Personal link must be at most 500 characters")
+        String externalLink) {
+
+    public UpdateDocumentRequest(String fileName, DocumentType type, LocalDate expiryDate) {
+        this(fileName, type, expiryDate, null);
+    }
 
     public UpdateDocumentRequest {
         if (fileName != null) {
@@ -22,6 +29,9 @@ public record UpdateDocumentRequest(
             if (fileName.isEmpty()) {
                 fileName = null;
             }
+        }
+        if (externalLink != null) {
+            externalLink = externalLink.trim();
         }
     }
 }

@@ -120,8 +120,8 @@ const publicCatalogs = [
 const promises = [
   {
     icon: LockKeyIcon,
-    title: 'Private by default',
-    description: 'Only you can view, upload, or modify your profile, documents, and drafts.',
+    title: 'Zero-upload ID privacy',
+    description: 'Passports, NIDs, photos, and bank files are checked locally in your browser—never uploaded to our servers.',
   },
   {
     icon: SparkleIcon,
