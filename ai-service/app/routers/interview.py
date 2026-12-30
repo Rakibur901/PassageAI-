@@ -7,6 +7,7 @@ still works without a network call.
 """
 
 import json
+import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.config import get_settings
+from app.knowledge import format_visa_grounding
 from app.llm import LLMError, chat_completion
 
 router = APIRouter(prefix="/ai/interview", tags=["interview"])
@@ -188,11 +190,14 @@ def _user_prompt(context: VisaContext, messages: list[InterviewMessage]) -> str:
                 f"- {factor.category} ({factor.severity}): {factor.description}"
             )
     lines.append("")
+    lines.append(format_visa_grounding(context.destination_country))
+    lines.append("")
     lines.append("Conversation so far:")
     lines.append(_transcript(messages))
     lines.append("")
     lines.append(
-        "Ask the applicant the next single question for this mock visa interview."
+        "Ask the applicant the next single question for this mock visa interview. "
+        "Do not repeat a question that has already been asked."
     )
     return "\n".join(lines)
 
@@ -205,6 +210,8 @@ def _feedback_prompt(context: VisaContext, messages: list[InterviewMessage]) -> 
         f"- Programme: {_clean(context.program_name) or 'not provided'}",
         f"- Risk level: {_clean(context.risk_level) or 'not provided'}",
         f"- Risk recommendations: {_clean(context.risk_recommendations) or 'not provided'}",
+        "",
+        format_visa_grounding(context.destination_country),
         "",
         "Transcript:",
         _transcript(messages),
@@ -228,10 +235,18 @@ def _parse_feedback(text: str) -> FeedbackResponse:
     cleaned = _strip_code_fences(text)
     try:
         payload = json.loads(cleaned)
-    except (TypeError, ValueError) as exc:
-        raise LLMError(
-            "The AI provider returned an unexpected response.", 502
-        ) from exc
+    except (TypeError, ValueError):
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if not match:
+            raise LLMError(
+                "The AI provider returned an unexpected response.", 502
+            )
+        try:
+            payload = json.loads(match.group(0))
+        except (TypeError, ValueError) as exc:
+            raise LLMError(
+                "The AI provider returned an unexpected response.", 502
+            ) from exc
     if not isinstance(payload, dict):
         raise LLMError("The AI provider returned an unexpected response.", 502)
     score = payload.get("score")
@@ -285,7 +300,9 @@ async def next_question(request: InterviewRequest) -> NextQuestionResponse:
     context = request.visa_context or VisaContext()
     if get_settings().provider_configured:
         reply = await chat_completion(
-            INTERVIEWER_SYSTEM_PROMPT, _user_prompt(context, request.messages)
+            INTERVIEWER_SYSTEM_PROMPT,
+            _user_prompt(context, request.messages),
+            temperature=0.45,
         )
         question = reply.strip()
         if not question:
@@ -301,7 +318,10 @@ async def interview_feedback(request: InterviewRequest) -> FeedbackResponse:
     context = request.visa_context or VisaContext()
     if get_settings().provider_configured:
         reply = await chat_completion(
-            FEEDBACK_SYSTEM_PROMPT, _feedback_prompt(context, request.messages)
+            FEEDBACK_SYSTEM_PROMPT,
+            _feedback_prompt(context, request.messages),
+            temperature=0.15,
+            json_mode=True,
         )
         return _parse_feedback(reply)
     return _fallback_feedback_for_context(context, request.messages)

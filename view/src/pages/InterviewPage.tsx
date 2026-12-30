@@ -29,6 +29,7 @@ import {
   listInterviewSessions,
   startInterview,
 } from '@/api/interview'
+import { OfficialSourcesStrip } from '@/components/common/OfficialSourcesStrip'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -766,6 +767,8 @@ export function InterviewPage() {
             session before the real interview.
           </p>
         </header>
+
+        <OfficialSourcesStrip />
 
         {listError ? (
           <div className="space-y-3">

@@ -14,9 +14,17 @@ Set `AI_API_KEY` for real AI answers. Without it the service returns fixed fallb
 
 Set `AI_INTERNAL_API_KEY` to a long random secret and give the exact same value to the backend (`AI_INTERNAL_API_KEY`). Every `/ai/*` endpoint requires that secret in the `X-Internal-Api-Key` header, so the AI service can safely run on a public free host (such as Render) without letting strangers spend your AI quota. `/health` stays open for platform health checks.
 
-For zero-cost AI, either free OpenAI-compatible provider works out of the box:
-- **Google Gemini (free tier):** `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, `AI_MODEL=gemini-2.5-flash`
-- **Groq (free tier):** `AI_BASE_URL=https://api.groq.com/openai/v1`, `AI_MODEL=llama-3.3-70b-versatile`
+For zero-cost, high-accuracy AI with automatic failover (no credit card required), add **one or more** of these free providers on the AI service. Requests automatically fail over in order when a provider hits rate limits (`429`), errors (`5xx`), or times out:
+
+| Priority | Provider | Free API Key URL | Render Env Vars | Default Model |
+|---|---|---|---|---|
+| 1 | **Google AI Studio (Gemini)** | https://aistudio.google.com/apikey | `AI_API_KEY`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, `AI_MODEL` | `gemini-2.5-flash` |
+| 2 | **Groq** | https://console.groq.com/keys | `GROQ_API_KEY` (optional `GROQ_MODEL`) | `llama-3.3-70b-versatile` |
+| 3 | **OpenRouter (`:free` router)** | https://openrouter.ai/keys | `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`) | `openrouter/free` |
+| 4 | **Cloudflare Workers AI** | https://dash.cloudflare.com/ | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` |
+| 5 | Custom backup | Any OpenAI-compatible host | `BACKUP_AI_API_KEY`, `BACKUP_AI_BASE_URL`, `BACKUP_AI_MODEL` | — |
+
+Inspect active providers (no secret keys exposed) and all 17 verified official immigration/scholarship grounding portals at `GET /ai/sources` (requires `X-Internal-Api-Key`).
 
 ## 2. Backend
 

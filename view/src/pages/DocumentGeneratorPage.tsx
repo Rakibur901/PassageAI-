@@ -16,6 +16,7 @@ import {
   listGeneratedDocuments,
   updateGeneratedDocument,
 } from '@/api/generatedDocuments'
+import { OfficialSourcesStrip } from '@/components/common/OfficialSourcesStrip'
 import { SopReviewerCard } from '@/components/documents/SopReviewerCard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
@@ -279,6 +280,8 @@ export function DocumentGeneratorPage() {
             mark one final.
           </p>
         </header>
+
+        <OfficialSourcesStrip label="Drafts and reviews follow official country essay conventions and never invent credentials." />
 
         <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <Card>

@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
+from app.knowledge import format_essay_grounding
 from app.llm import LLMError, chat_completion
 
 router = APIRouter(prefix="/ai/documents", tags=["documents"])
@@ -121,6 +122,7 @@ async def generate_document(
         content = await chat_completion(
             SYSTEM_PROMPT,
             _build_user_prompt(request),
+            temperature=0.35,
         )
         text = content.strip() if isinstance(content, str) else ""
         if not text:
@@ -146,10 +148,16 @@ async def review_document(
         user_prompt = (
             f"Document type: {_document_label(request.documentType)}\n"
             f"Target: {target_line}\n"
-            f"Word count: {word_count}\n\n"
+            f"Word count: {word_count}\n"
+            f"{format_essay_grounding(None)}\n\n"
             f"Draft:\n{text}"
         )
-        raw = await chat_completion(REVIEW_SYSTEM_PROMPT, user_prompt)
+        raw = await chat_completion(
+            REVIEW_SYSTEM_PROMPT,
+            user_prompt,
+            temperature=0.15,
+            json_mode=True,
+        )
         return _parse_review_json(raw, word_count)
 
     return _heuristic_review(request, text, word_count)
@@ -169,8 +177,14 @@ def _parse_review_json(raw: str, word_count: int) -> DocumentReviewResponse:
         cleaned = re.sub(r"\s*```$", "", cleaned)
     try:
         data = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        raise LLMError("The AI provider returned malformed review JSON.", status_code=502) from exc
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if not match:
+            raise LLMError("The AI provider returned malformed review JSON.", status_code=502)
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError as exc:
+            raise LLMError("The AI provider returned malformed review JSON.", status_code=502) from exc
 
     strengths = [str(s).strip() for s in (data.get("strengths") or []) if str(s).strip()][:5]
     improvements = [str(s).strip() for s in (data.get("improvements") or []) if str(s).strip()][:6]
@@ -371,8 +385,14 @@ def _build_user_prompt(request: DocumentGenerateRequest) -> str:
         lines.append("Additional notes from the applicant:")
         lines.append(notes)
 
+    target_country = (
+        (_clean(application.country) if application else None)
+        or _clean(profile.targetCountry)
+    )
     lines.extend(
         [
+            "",
+            format_essay_grounding(target_country),
             "",
             "Write the complete document now as plain text.",
         ]

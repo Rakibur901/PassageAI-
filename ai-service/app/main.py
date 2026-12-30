@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings, load_env_file
+from app.knowledge import list_sources_payload
 from app.llm import LLMError
 from app.routers import documents, interview
 
@@ -42,6 +43,18 @@ async def handle_llm_error(request: Request, exc: LLMError) -> JSONResponse:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/ai/sources")
+def ai_sources() -> dict[str, object]:
+    """Return active provider metadata (no keys) and curated free/official sources."""
+    settings = get_settings()
+    return {
+        "configuredProviders": [
+            {"name": p.name, "model": p.model} for p in settings.providers
+        ],
+        **list_sources_payload(),
+    }
 
 
 app.include_router(documents.router)
