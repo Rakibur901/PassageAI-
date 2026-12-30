@@ -1,7 +1,9 @@
 import type {
+  DocumentReviewResult,
   GenerateDocumentInput,
   GeneratedDocType,
   GeneratedDocumentRecord,
+  ReviewDocumentInput,
   UpdateGeneratedDocumentInput,
 } from '@/types/generatedDocument'
 import type { PageResponse } from '@/types/search'
@@ -57,6 +59,16 @@ export async function updateGeneratedDocument(
 ): Promise<GeneratedDocumentRecord> {
   const { data } = await api.patch<GeneratedDocumentRecord>(
     `/generated-documents/${id}`,
+    input,
+  )
+  return data
+}
+
+export async function reviewDocumentDraft(
+  input: ReviewDocumentInput,
+): Promise<DocumentReviewResult> {
+  const { data } = await api.post<DocumentReviewResult>(
+    '/generated-documents/review',
     input,
   )
   return data

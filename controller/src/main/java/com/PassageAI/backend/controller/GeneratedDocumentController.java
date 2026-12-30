@@ -1,8 +1,10 @@
 package com.PassageAI.backend.controller;
 
+import com.PassageAI.backend.dto.AiDocumentReviewResponse;
 import com.PassageAI.backend.dto.GenerateDocumentRequest;
 import com.PassageAI.backend.dto.GeneratedDocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.ReviewDocumentRequest;
 import com.PassageAI.backend.dto.UpdateGeneratedDocumentRequest;
 import com.PassageAI.backend.entity.GeneratedDocType;
 import com.PassageAI.backend.security.UserPrincipal;
@@ -45,6 +47,13 @@ public class GeneratedDocumentController {
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody GenerateDocumentRequest request) {
         return documentGenerationService.generate(principal.id(), request);
+    }
+
+    @PostMapping("/review")
+    public AiDocumentReviewResponse review(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ReviewDocumentRequest request) {
+        return documentGenerationService.review(principal.id(), request);
     }
 
     @GetMapping

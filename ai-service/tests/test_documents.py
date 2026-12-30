@@ -128,6 +128,38 @@ class DocumentsRouterTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 422)
 
+    def test_review_returns_rubric_scores_and_feedback(self):
+        essay = (
+            "During my BSc in Computer Science, I maintained a 3.82 GPA and built two "
+            "production APIs serving 12000 students.\n\n"
+            "This experience motivated me to apply for the MSc Computer Science program "
+            "at King's College London.\n\n"
+            "After graduating, I aim to design reliable distributed systems for public "
+            "health infrastructure across South Asia."
+        )
+        response = self.client.post(
+            "/ai/documents/review",
+            json={
+                "documentType": "SOP",
+                "content": essay,
+                "targetUniversity": "King's College London",
+                "targetProgram": "MSc Computer Science",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertTrue(0 <= body["overallScore"] <= 100)
+        self.assertTrue(body["strengths"])
+        self.assertTrue(body["improvements"])
+        self.assertGreater(body["wordCount"], 40)
+
+    def test_review_rejects_short_text(self):
+        response = self.client.post(
+            "/ai/documents/review",
+            json={"documentType": "SOP", "content": "Too short"},
+        )
+        self.assertEqual(response.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,7 @@ import {
   listGeneratedDocuments,
   updateGeneratedDocument,
 } from '@/api/generatedDocuments'
+import { SopReviewerCard } from '@/components/documents/SopReviewerCard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -532,6 +533,14 @@ export function DocumentGeneratorPage() {
             </CardContent>
           </Card>
         </div>
+
+        <SopReviewerCard
+          docType={selected?.docType ?? docType}
+          applicationId={selected?.applicationId ?? (applicationId || undefined)}
+          activeDraftContent={selected ? draftContent : undefined}
+          activeUniversityName={selected?.universityName ?? null}
+          activeProgramName={selected?.programName ?? null}
+        />
 
         <section
           aria-labelledby="saved-documents-heading"

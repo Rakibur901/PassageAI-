@@ -2,6 +2,8 @@ package com.PassageAI.backend.service;
 
 import com.PassageAI.backend.dto.AiDocumentRequest;
 import com.PassageAI.backend.dto.AiDocumentResponse;
+import com.PassageAI.backend.dto.AiDocumentReviewRequest;
+import com.PassageAI.backend.dto.AiDocumentReviewResponse;
 import com.PassageAI.backend.dto.AiInterviewFeedbackResponse;
 import com.PassageAI.backend.dto.AiInterviewNextResponse;
 import com.PassageAI.backend.dto.AiInterviewRequest;
@@ -58,6 +60,26 @@ public class AiClientService {
         AiDocumentResponse response =
                 post("/ai/documents/generate", request, AiDocumentResponse.class);
         return requireText(response.content(), "The AI service returned an empty document.");
+    }
+
+    /** Evaluates an SOP / essay draft and returns structured rubric scores and fixes. */
+    public AiDocumentReviewResponse reviewDocument(AiDocumentReviewRequest request) {
+        AiDocumentReviewResponse response =
+                post("/ai/documents/review", request, AiDocumentReviewResponse.class);
+        requireText(response.summary(), "The AI service returned empty review feedback.");
+        return new AiDocumentReviewResponse(
+                clamp(response.overallScore()),
+                clamp(response.clarityScore()),
+                clamp(response.structureScore()),
+                clamp(response.fitScore()),
+                Math.max(0, response.wordCount()),
+                response.summary().trim(),
+                response.strengths() == null ? java.util.List.of() : response.strengths(),
+                response.improvements() == null ? java.util.List.of() : response.improvements());
+    }
+
+    private static int clamp(int score) {
+        return Math.max(0, Math.min(100, score));
     }
 
     /** Returns the interviewer's next question for the conversation so far. */

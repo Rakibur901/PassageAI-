@@ -1,9 +1,12 @@
 package com.PassageAI.backend.service;
 
 import com.PassageAI.backend.dto.AiDocumentRequest;
+import com.PassageAI.backend.dto.AiDocumentReviewRequest;
+import com.PassageAI.backend.dto.AiDocumentReviewResponse;
 import com.PassageAI.backend.dto.GenerateDocumentRequest;
 import com.PassageAI.backend.dto.GeneratedDocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
+import com.PassageAI.backend.dto.ReviewDocumentRequest;
 import com.PassageAI.backend.dto.UpdateGeneratedDocumentRequest;
 import com.PassageAI.backend.entity.ApplicantProfile;
 import com.PassageAI.backend.entity.Application;
@@ -111,6 +114,34 @@ public class DocumentGenerationService {
                     nextVersion, GenerationStatus.DRAFT, Instant.now(clock));
             return GeneratedDocumentResponse.from(documentRepository.save(document));
         });
+    }
+
+    /** Evaluates a pasted or saved essay draft via the AI service under daily quotas. */
+    public AiDocumentReviewResponse review(UUID userId, ReviewDocumentRequest request) {
+        String targetUniversity = request.targetUniversity();
+        String targetProgram = request.targetProgram();
+
+        if (request.applicationId() != null) {
+            Application app = transactions.execute(status -> {
+                ApplicantProfile profile = requireProfile(userId);
+                return resolveApplication(profile, request.applicationId());
+            });
+            if (app != null) {
+                if (targetUniversity == null || targetUniversity.isBlank()) {
+                    targetUniversity = app.getUniversity().getName();
+                }
+                if (targetProgram == null || targetProgram.isBlank()) {
+                    targetProgram = app.getProgram().getName();
+                }
+            }
+        }
+
+        aiQuotaService.consume(userId, AiQuotaService.Feature.DOCUMENT_GENERATION);
+        return aiClientService.reviewDocument(new AiDocumentReviewRequest(
+                request.docType(),
+                request.content(),
+                targetUniversity,
+                targetProgram));
     }
 
     @Transactional(readOnly = true)

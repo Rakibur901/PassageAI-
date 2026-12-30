@@ -1,6 +1,8 @@
-"""Document generation routes (F11)."""
+"""Document generation routes (F11) plus AI SOP/Essay reviewer."""
 
 from datetime import date
+import json
+import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter
@@ -21,6 +23,17 @@ SYSTEM_PROMPT = (
     "markers, and no placeholders. Never invent qualifications, scores, "
     "awards, or experiences that are not in the provided details. Return only "
     "the final document text."
+)
+
+REVIEW_SYSTEM_PROMPT = (
+    "You are a strict, constructive graduate admissions reviewer. Evaluate the "
+    "applicant's essay draft and return ONLY valid JSON with this exact shape: "
+    '{"overallScore": <int 0-100>, "clarityScore": <int 0-100>, '
+    '"structureScore": <int 0-100>, "fitScore": <int 0-100>, '
+    '"summary": "<1-2 concise sentences>", '
+    '"strengths": ["<specific strength>", ...], '
+    '"improvements": ["<specific actionable fix>", ...]}. '
+    "Give 2-4 strengths and 3-5 concrete improvements. Do not use markdown or code fences."
 )
 
 
@@ -82,6 +95,24 @@ class DocumentGenerateResponse(BaseModel):
     content: str
 
 
+class DocumentReviewRequest(BaseModel):
+    documentType: DocumentType = "SOP"
+    content: str = Field(..., min_length=40, max_length=20000)
+    targetUniversity: Optional[str] = None
+    targetProgram: Optional[str] = None
+
+
+class DocumentReviewResponse(BaseModel):
+    overallScore: int
+    clarityScore: int
+    structureScore: int
+    fitScore: int
+    wordCount: int
+    summary: str
+    strengths: list[str]
+    improvements: list[str]
+
+
 @router.post("/generate", response_model=DocumentGenerateResponse)
 async def generate_document(
     request: DocumentGenerateRequest,
@@ -96,6 +127,169 @@ async def generate_document(
             raise LLMError("The AI provider returned an empty document.", status_code=502)
         return DocumentGenerateResponse(content=text)
     return DocumentGenerateResponse(content=_fallback_document(request))
+
+
+@router.post("/review", response_model=DocumentReviewResponse)
+async def review_document(
+    request: DocumentReviewRequest,
+) -> DocumentReviewResponse:
+    text = request.content.strip()
+    word_count = len(re.findall(r"\S+", text))
+    if word_count < 10:
+        raise LLMError("Draft is too short to review meaningfully.", status_code=422)
+
+    if get_settings().provider_configured:
+        target_parts = [
+            p for p in (_clean(request.targetProgram), _clean(request.targetUniversity)) if p
+        ]
+        target_line = " for ".join(target_parts) if target_parts else "an international program"
+        user_prompt = (
+            f"Document type: {_document_label(request.documentType)}\n"
+            f"Target: {target_line}\n"
+            f"Word count: {word_count}\n\n"
+            f"Draft:\n{text}"
+        )
+        raw = await chat_completion(REVIEW_SYSTEM_PROMPT, user_prompt)
+        return _parse_review_json(raw, word_count)
+
+    return _heuristic_review(request, text, word_count)
+
+
+def _clamp_score(value: object, default: int = 70) -> int:
+    try:
+        return max(0, min(100, int(round(float(value)))))
+    except (TypeError, ValueError):
+        return default
+
+
+def _parse_review_json(raw: str, word_count: int) -> DocumentReviewResponse:
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise LLMError("The AI provider returned malformed review JSON.", status_code=502) from exc
+
+    strengths = [str(s).strip() for s in (data.get("strengths") or []) if str(s).strip()][:5]
+    improvements = [str(s).strip() for s in (data.get("improvements") or []) if str(s).strip()][:6]
+    summary = str(data.get("summary") or "").strip()
+    if not summary:
+        summary = "Your draft has been evaluated across clarity, structure, and program fit."
+
+    return DocumentReviewResponse(
+        overallScore=_clamp_score(data.get("overallScore")),
+        clarityScore=_clamp_score(data.get("clarityScore")),
+        structureScore=_clamp_score(data.get("structureScore")),
+        fitScore=_clamp_score(data.get("fitScore")),
+        wordCount=word_count,
+        summary=summary,
+        strengths=strengths or ["Clear effort to explain your motivation."],
+        improvements=improvements or ["Add one concrete measurable achievement."],
+    )
+
+
+_CLICHES = (
+    "since childhood",
+    "passionate about",
+    "dream come true",
+    "prestigious university",
+    "ever since i was",
+    "always dreamed",
+)
+
+
+def _heuristic_review(
+    request: DocumentReviewRequest, text: str, word_count: int
+) -> DocumentReviewResponse:
+    lower = text.lower()
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    sentences = [s.strip() for s in re.split(r"[.!?]+", text) if s.strip()]
+    avg_sentence = word_count / max(1, len(sentences))
+    has_numbers = bool(re.search(r"\d", text))
+    found_cliches = [c for c in _CLICHES if c in lower]
+
+    strengths: list[str] = []
+    improvements: list[str] = []
+
+    # Structure score
+    structure = 58
+    if len(paragraphs) >= 3:
+        structure += 22
+        strengths.append(f"Organized into {len(paragraphs)} distinct paragraphs.")
+    else:
+        improvements.append("Break your essay into 4–5 focused paragraphs (opening, background, fit, goals, closing).")
+    if 350 <= word_count <= 950:
+        structure += 16
+        strengths.append(f"Strong target length ({word_count} words).")
+    elif word_count < 350:
+        structure += 5
+        improvements.append(f"Expand your draft (currently {word_count} words; most SOPs work best around 500–850 words).")
+    else:
+        structure += 8
+        improvements.append(f"Tighten your draft (currently {word_count} words) to stay crisp and respect portal limits.")
+
+    # Clarity score
+    clarity = 66
+    if 12 <= avg_sentence <= 24:
+        clarity += 18
+        strengths.append("Readable sentence rhythm and clear pacing.")
+    elif avg_sentence > 28:
+        clarity -= 6
+        improvements.append("Shorten long sentences so admissions reviewers can scan key claims quickly.")
+    if has_numbers:
+        clarity += 12
+        strengths.append("Includes concrete numbers or metrics that add credibility.")
+    else:
+        improvements.append("Add specific numbers (GPA, project impact, team size, years of experience) instead of general claims.")
+    if found_cliches:
+        clarity -= min(18, len(found_cliches) * 6)
+        improvements.append(
+            f"Replace cliché phrasing ({', '.join(found_cliches[:2])}) with a concrete moment or project."
+        )
+
+    # Fit score
+    fit = 55
+    uni = _clean(request.targetUniversity)
+    prog = _clean(request.targetProgram)
+    if uni and uni.lower() in lower:
+        fit += 22
+        strengths.append(f"Explicitly references {uni}.")
+    elif uni:
+        improvements.append(f"Mention {uni} directly and explain why its faculty, labs, or curriculum fit you.")
+    else:
+        fit += 10
+        improvements.append("Name specific faculty, courses, or research labs at your target university.")
+
+    if prog and prog.lower() in lower:
+        fit += 20
+        strengths.append(f"Connects directly to {prog}.")
+    elif prog:
+        improvements.append(f"Tie your background specifically to {prog}.")
+    else:
+        fit += 8
+
+    clarity = _clamp_score(clarity)
+    structure = _clamp_score(structure)
+    fit = _clamp_score(fit)
+    overall = _clamp_score(round(clarity * 0.35 + structure * 0.3 + fit * 0.35))
+
+    summary = (
+        f"Local rubric review ({word_count} words): "
+        + ("Strong foundation ready for final polish." if overall >= 80 else "Solid starting draft—sharpen specifics and program fit to raise impact.")
+    )
+
+    return DocumentReviewResponse(
+        overallScore=overall,
+        clarityScore=clarity,
+        structureScore=structure,
+        fitScore=fit,
+        wordCount=word_count,
+        summary=summary,
+        strengths=strengths or ["Clear intent to apply for international study."],
+        improvements=improvements or ["Ask a mentor or professor for one final read-through."],
+    )
 
 
 # ---- provider prompt (never logged) --------------------------------------

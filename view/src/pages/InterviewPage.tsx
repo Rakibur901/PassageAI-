@@ -5,7 +5,11 @@ import {
   ClockIcon,
   LightbulbIcon,
   MicrophoneIcon,
+  MicrophoneSlashIcon,
   PaperPlaneTiltIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
+  StopIcon,
 } from '@phosphor-icons/react'
 import {
   useEffect,
@@ -39,6 +43,12 @@ import {
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  isSpeechSynthesisSupported,
+  speakText,
+  stopSpeaking,
+  useSpeechInput,
+} from '@/hooks/useSpeech'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { ApplicationSummary } from '@/types/application'
@@ -126,9 +136,15 @@ function SessionHistory({
 function InterviewTranscript({
   session,
   listRef,
+  ttsSupported,
+  speakingId,
+  onToggleSpeak,
 }: {
   session: InterviewSession
   listRef: RefObject<HTMLOListElement | null>
+  ttsSupported: boolean
+  speakingId: string | null
+  onToggleSpeak: (id: string, text: string) => void
 }) {
   if (session.messages.length === 0) {
     return (
@@ -146,6 +162,7 @@ function InterviewTranscript({
     >
       {session.messages.map((message) => {
         const applicant = message.speaker === 'APPLICANT'
+        const isSpeaking = speakingId === message.id
         return (
           <li
             key={message.id}
@@ -159,9 +176,31 @@ function InterviewTranscript({
                   : 'border-border/80 bg-card',
               )}
             >
-              <p className="caption-3 text-brand-600">
-                {applicant ? 'You' : 'Visa officer'}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="caption-3 text-brand-600">
+                  {applicant ? 'You' : 'Visa officer'}
+                </p>
+                {!applicant && ttsSupported ? (
+                  <button
+                    type="button"
+                    aria-label={isSpeaking ? 'Stop speaking' : 'Read question aloud'}
+                    onClick={() => onToggleSpeak(message.id, message.content)}
+                    className="text-muted-foreground hover:text-brand-600 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors"
+                  >
+                    {isSpeaking ? (
+                      <>
+                        <StopIcon weight="fill" className="size-3" />
+                        Stop
+                      </>
+                    ) : (
+                      <>
+                        <SpeakerHighIcon weight="duotone" className="size-3.5" />
+                        Listen
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </div>
               <p className="body-6 mt-1 break-words whitespace-pre-wrap">
                 {message.content}
               </p>
@@ -195,6 +234,55 @@ function SessionCard({
   transcriptRef: RefObject<HTMLOListElement | null>
 }) {
   const completed = session.status === 'COMPLETED'
+  const ttsSupported = isSpeechSynthesisSupported()
+  const [autoSpeak, setAutoSpeak] = useState(false)
+  const [speakingId, setSpeakingId] = useState<string | null>(null)
+  const lastSpokenRef = useRef<string | null>(null)
+
+  const speech = useSpeechInput((spokenText) => {
+    onAnswerChange(
+      answer.trim()
+        ? `${answer.trim()} ${spokenText}`.slice(0, ANSWER_MAX_LENGTH)
+        : spokenText.slice(0, ANSWER_MAX_LENGTH),
+    )
+  })
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking()
+    }
+  }, [session.id])
+
+  useEffect(() => {
+    if (!autoSpeak || !ttsSupported || completed) {
+      return
+    }
+    const latestOfficer = [...session.messages]
+      .reverse()
+      .find((m) => m.speaker === 'INTERVIEWER')
+    if (latestOfficer && latestOfficer.id !== lastSpokenRef.current) {
+      lastSpokenRef.current = latestOfficer.id
+      setSpeakingId(latestOfficer.id)
+      speakText(latestOfficer.content, () => setSpeakingId(null))
+    }
+  }, [autoSpeak, ttsSupported, completed, session.messages])
+
+  function toggleSpeak(id: string, text: string) {
+    if (speakingId === id) {
+      stopSpeaking()
+      setSpeakingId(null)
+      return
+    }
+    setSpeakingId(id)
+    speakText(text, () => setSpeakingId(null))
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    speech.stop()
+    stopSpeaking()
+    setSpeakingId(null)
+    onSubmit(event)
+  }
 
   return (
     <Card>
@@ -221,6 +309,29 @@ function SessionCard({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {ttsSupported && !completed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={autoSpeak}
+                onClick={() => {
+                  const next = !autoSpeak
+                  setAutoSpeak(next)
+                  if (!next) {
+                    stopSpeaking()
+                    setSpeakingId(null)
+                  }
+                }}
+              >
+                {autoSpeak ? (
+                  <SpeakerHighIcon weight="fill" className="text-brand-600 size-4" />
+                ) : (
+                  <SpeakerSlashIcon className="size-4" />
+                )}
+                {autoSpeak ? 'Voice on' : 'Voice off'}
+              </Button>
+            ) : null}
             <Badge tone={completed ? 'success' : 'brand'} size="md">
               {statusLabel(session.status)}
             </Badge>
@@ -280,9 +391,17 @@ function SessionCard({
           </div>
         ) : null}
 
-        <InterviewTranscript session={session} listRef={transcriptRef} />
+        <InterviewTranscript
+          session={session}
+          listRef={transcriptRef}
+          ttsSupported={ttsSupported}
+          speakingId={speakingId}
+          onToggleSpeak={toggleSpeak}
+        />
 
-        <form className="space-y-2" onSubmit={onSubmit}>
+        {speech.error ? <Alert variant="destructive">{speech.error}</Alert> : null}
+
+        <form className="space-y-2" onSubmit={handleFormSubmit}>
           <Textarea
             aria-label="Your answer"
             value={answer}
@@ -293,15 +412,40 @@ function SessionCard({
             placeholder={
               completed
                 ? 'This interview is completed.'
-                : 'Type your answer to the visa officer’s question…'
+                : speech.listening
+                  ? 'Listening… speak your answer naturally.'
+                  : 'Type or click Speak to dictate your answer to the visa officer…'
             }
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="caption-4 text-muted-foreground">
-              {completed
-                ? 'This interview is complete. Start a new interview to practise again.'
-                : `${answer.length}/${ANSWER_MAX_LENGTH} characters`}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {!completed && speech.supported ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={speech.listening ? 'destructive' : 'outline'}
+                  disabled={answering}
+                  onClick={speech.toggle}
+                >
+                  {speech.listening ? (
+                    <>
+                      <MicrophoneSlashIcon weight="fill" className="size-4 animate-pulse" />
+                      Stop speaking
+                    </>
+                  ) : (
+                    <>
+                      <MicrophoneIcon weight="duotone" className="size-4" />
+                      Speak answer
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              <p className="caption-4 text-muted-foreground">
+                {completed
+                  ? 'This interview is complete. Start a new interview to practise again.'
+                  : `${answer.length}/${ANSWER_MAX_LENGTH} characters`}
+              </p>
+            </div>
             <Button
               type="submit"
               disabled={completed || answering || !answer.trim()}
