@@ -5,11 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#4c3ccf" />
-    <title>Passage AI · Plan your study abroad in one workspace</title>
+    <title>PassageAI · Your AI workspace for studying abroad</title>
     <meta
       name="description"
-      content="Passage AI keeps your applicant profile, documents, deadlines, funding notes and visa interview practice in one calm workspace."
+      content="Discover universities and scholarships, draft statements with AI, check visa readiness, and track every step from application to arrival."
     />
+    <script>
+      try {
+        const stored = localStorage.getItem('passageai.theme');
+        if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Passage AI" />
     <meta

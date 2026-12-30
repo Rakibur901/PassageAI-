@@ -11,8 +11,8 @@ import {
   CurrencyCircleDollarIcon,
   DatabaseIcon,
   FilesIcon,
-  GraduationCapIcon,
   GaugeIcon,
+  GraduationCapIcon,
   HospitalIcon,
   HouseIcon,
   ListChecksIcon,
@@ -37,33 +37,35 @@ interface MenuItem {
   to: string
   label: string
   icon: typeof HouseIcon
+  badge?: string
 }
 
-const workspaceItems: MenuItem[] = [
+const overviewItems: MenuItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: HouseIcon },
   { to: '/tracking', label: 'Applications', icon: ListChecksIcon },
-  { to: '/financial-plan', label: 'Financial plan', icon: CalculatorIcon },
-  { to: '/financial-assessment', label: 'Proof of funds', icon: PiggyBankIcon },
-  { to: '/readiness', label: 'Readiness', icon: GaugeIcon },
-  { to: '/visa-risk', label: 'Visa risk', icon: ShieldWarningIcon },
-  { to: '/readiness-review', label: 'Final review', icon: SealCheckIcon },
-  { to: '/interview', label: 'Mock interview', icon: ChatCircleTextIcon },
   { to: '/timeline', label: 'Timeline', icon: ChartLineUpIcon },
-  { to: '/documents', label: 'Documents', icon: FilesIcon },
-  { to: '/document-check', label: 'Document check', icon: CheckCircleIcon },
-  {
-    to: '/document-generator',
-    label: 'Document generator',
-    icon: MagicWandIcon,
-  },
-  { to: '/departure', label: 'Departure plan', icon: AirplaneTakeoffIcon },
-  { to: '/arrival', label: 'Arrival plan', icon: AirplaneLandingIcon },
   { to: '/reminders', label: 'Reminders', icon: BellIcon },
-  { to: '/appointments', label: 'Appointments', icon: CalendarCheckIcon },
 ]
 
-const accountItems: MenuItem[] = [
-  { to: '/profile', label: 'Profile', icon: UserCircleIcon },
+const aiAndDocItems: MenuItem[] = [
+  { to: '/document-generator', label: 'AI Document Studio', icon: MagicWandIcon, badge: 'AI' },
+  { to: '/interview', label: 'Mock Visa Interview', icon: ChatCircleTextIcon, badge: 'AI' },
+  { to: '/documents', label: 'Documents Vault', icon: FilesIcon },
+  { to: '/document-check', label: 'Document Check', icon: CheckCircleIcon },
+]
+
+const readinessAndFinanceItems: MenuItem[] = [
+  { to: '/readiness', label: 'Readiness Score', icon: GaugeIcon },
+  { to: '/visa-risk', label: 'Visa Risk Check', icon: ShieldWarningIcon },
+  { to: '/readiness-review', label: 'Final Review', icon: SealCheckIcon },
+  { to: '/financial-plan', label: 'Financial Plan', icon: CalculatorIcon },
+  { to: '/financial-assessment', label: 'Proof of Funds', icon: PiggyBankIcon },
+]
+
+const travelItems: MenuItem[] = [
+  { to: '/appointments', label: 'Appointments', icon: CalendarCheckIcon },
+  { to: '/departure', label: 'Departure Plan', icon: AirplaneTakeoffIcon },
+  { to: '/arrival', label: 'Arrival Plan', icon: AirplaneLandingIcon },
 ]
 
 const exploreItems: MenuItem[] = [
@@ -73,16 +75,15 @@ const exploreItems: MenuItem[] = [
   { to: '/hospitals', label: 'Hospitals', icon: HospitalIcon },
 ]
 
+const accountItems: MenuItem[] = [
+  { to: '/profile', label: 'My Profile', icon: UserCircleIcon },
+]
+
 interface AppSidebarProps {
   open: boolean
   onClose: () => void
 }
 
-/**
- * Navigation drawer. Everything that is not a core destination lives here so
- * the top bar stays quiet (DESIGN.md §10). Escape, the backdrop, a second
- * click on the trigger and picking a destination all close it.
- */
 export function AppSidebar({ open, onClose }: AppSidebarProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -132,34 +133,25 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
     return null
   }
 
-  const groups =
+  const groups: Array<{ title: string; items: MenuItem[] }> =
     user?.role === 'ADMIN'
       ? [
           {
-            title: 'Admin',
+            title: 'Administration',
             items: [
-              {
-                to: '/admin',
-                label: 'Admin dashboard',
-                icon: ShieldCheckIcon,
-              },
-              {
-                to: '/admin/sources',
-                label: 'Data sources',
-                icon: DatabaseIcon,
-              },
-              {
-                to: '/admin/verification',
-                label: 'Verification',
-                icon: SealCheckIcon,
-              },
-            ] satisfies MenuItem[],
+              { to: '/admin', label: 'Admin Dashboard', icon: ShieldCheckIcon },
+              { to: '/admin/sources', label: 'Data Sources', icon: DatabaseIcon },
+              { to: '/admin/verification', label: 'Verification', icon: SealCheckIcon },
+            ],
           },
-          { title: 'Reference data', items: exploreItems },
+          { title: 'Reference Catalogs', items: exploreItems },
         ]
       : [
-          { title: 'Workspace', items: workspaceItems },
-          { title: 'Explore', items: exploreItems },
+          { title: 'Overview', items: overviewItems },
+          { title: 'AI Studio & Documents', items: aiAndDocItems },
+          { title: 'Readiness & Finance', items: readinessAndFinanceItems },
+          { title: 'Travel & Schedule', items: travelItems },
+          { title: 'Explore Catalogs', items: exploreItems },
           { title: 'Account', items: accountItems },
         ]
 
@@ -170,7 +162,7 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
         aria-label="Close menu"
         tabIndex={-1}
         onClick={onClose}
-        className="drawer-backdrop bg-foreground/25 absolute inset-0 backdrop-blur-[2px]"
+        className="drawer-backdrop bg-foreground/30 absolute inset-0 backdrop-blur-[3px]"
       />
 
       <div
@@ -179,9 +171,9 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className="drawer-panel bg-background absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col border-r border-border/70 shadow-[0_24px_60px_-30px_rgb(23_20_60/0.35)]"
+        className="drawer-panel bg-background absolute inset-y-0 left-0 flex w-[min(20.5rem,86vw)] flex-col border-r border-border/80 shadow-[0_24px_60px_-24px_rgb(15_23_42/0.4)]"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/80 px-4">
           <Logo to={user?.role === 'ADMIN' ? '/admin' : '/dashboard'} />
           <Button
             ref={closeRef}
@@ -197,14 +189,14 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
 
         <nav
           aria-label="All sections"
-          className="flex-1 space-y-6 overflow-y-auto px-3 py-6"
+          className="flex-1 space-y-5 overflow-y-auto px-3 py-5"
         >
           {groups.map((group) => (
             <div key={group.title}>
-              <p className="caption-3 text-muted-foreground px-3">
+              <p className="caption-4 text-muted-foreground px-3 uppercase tracking-wider">
                 {group.title}
               </p>
-              <ul className="mt-2 space-y-0.5">
+              <ul className="mt-1.5 space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.to}>
                     <NavLink
@@ -213,10 +205,10 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                       onClick={onClose}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 rounded-lg px-3 py-2.5 body-5 transition-colors duration-300 ease-brand',
+                          'flex items-center gap-3 rounded-xl px-3 py-2 body-5 transition-colors duration-200',
                           'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                           isActive
-                            ? 'bg-brand-50 text-brand-700'
+                            ? 'bg-brand-50 text-brand-700 font-semibold'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                         )
                       }
@@ -226,7 +218,12 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
                         className="size-5 shrink-0"
                         aria-hidden
                       />
-                      {item.label}
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      {item.badge ? (
+                        <span className="bg-brand-100 text-brand-700 rounded-md px-1.5 py-0.5 text-[10px] font-bold">
+                          {item.badge}
+                        </span>
+                      ) : null}
                     </NavLink>
                   </li>
                 ))}
@@ -235,20 +232,25 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
           ))}
         </nav>
 
-        <div className="border-t border-border/70 p-3">
-          <div className="bg-sand-50 flex items-center gap-3 rounded-lg p-3">
+        <div className="border-t border-border/80 p-3">
+          <div className="bg-sand-50 flex items-center gap-3 rounded-xl border border-border/70 p-3">
             <span
-              className="bg-brand-600 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-600 text-sm font-semibold text-white"
               aria-hidden
             >
               {(user?.email ?? '·').slice(0, 1).toUpperCase()}
             </span>
-            <p className="body-5 min-w-0 flex-1 truncate">{user?.email}</p>
+            <div className="min-w-0 flex-1">
+              <p className="body-5 truncate">{user?.email}</p>
+              <p className="caption-5 text-muted-foreground">
+                {user?.role === 'ADMIN' ? 'Administrator' : 'Student workspace'}
+              </p>
+            </div>
           </div>
           <Button
             type="button"
             variant="outline"
-            className="mt-3 w-full justify-start"
+            className="mt-2.5 w-full justify-start"
             onClick={handleLogout}
           >
             <SignOutIcon className="size-4" />

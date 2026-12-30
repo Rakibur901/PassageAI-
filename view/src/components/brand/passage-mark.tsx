@@ -13,7 +13,7 @@ export function PassageMark({ className }: PassageMarkProps) {
     <span
       aria-hidden
       className={cn(
-        'bg-primary text-primary-foreground inline-flex shrink-0 items-center justify-center rounded-xl',
+        'bg-gradient-to-br from-indigo-600 via-brand-600 to-sky-600 text-white shadow-sm shadow-indigo-600/25 inline-flex shrink-0 items-center justify-center rounded-xl',
         className,
       )}
     >

@@ -2,6 +2,7 @@ import {
   BellIcon,
   SidebarSimpleIcon,
   SignOutIcon,
+  SparkleIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
@@ -10,15 +11,12 @@ import { listReminders } from '@/api/reminders'
 import { Logo } from '@/components/brand/logo'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
-/**
- * Core destinations stay in the top bar. Everything else moved into the
- * drawer (AppSidebar) so the bar holds a handful of links on a wide screen and
- * only the essentials on a phone.
- */
 const applicantCoreNavItems = [
+  { to: '/dashboard', label: 'Dashboard' },
   { to: '/tracking', label: 'Applications' },
   { to: '/documents', label: 'Documents' },
   { to: '/universities', label: 'Universities' },
@@ -34,10 +32,10 @@ const adminCoreNavItems = [
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-300 ease-brand',
+    'inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-200',
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
     isActive
-      ? 'bg-brand-50 text-brand-700'
+      ? 'bg-brand-50 text-brand-700 font-semibold'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   )
 }
@@ -49,7 +47,6 @@ function initials(email: string | undefined) {
   return email.slice(0, 1).toUpperCase()
 }
 
-/** Unread reminder count for applicants, refreshed every minute. */
 function ReminderBell() {
   const [unread, setUnread] = useState(0)
 
@@ -80,12 +77,10 @@ function ReminderBell() {
   return (
     <NavLink
       to="/reminders"
-      aria-label={
-        unread > 0 ? `Reminders, ${unread} unread` : 'Reminders'
-      }
+      aria-label={unread > 0 ? `Reminders, ${unread} unread` : 'Reminders'}
       className={({ isActive }) =>
         cn(
-          'relative flex size-9 items-center justify-center rounded-lg transition-colors duration-300 ease-brand',
+          'relative flex size-9 items-center justify-center rounded-lg transition-colors duration-200',
           'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           isActive
             ? 'bg-brand-50 text-brand-700'
@@ -93,7 +88,7 @@ function ReminderBell() {
         )
       }
     >
-      <BellIcon className="size-5" aria-hidden />
+      <BellIcon weight="duotone" className="size-5" aria-hidden />
       {unread > 0 ? (
         <span className="bg-destructive absolute -top-0.5 -right-0.5 flex min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white">
           {unread > 9 ? '9+' : unread}
@@ -117,7 +112,7 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="bg-background/80 sticky top-0 z-30 border-b border-border/70 backdrop-blur-md">
+      <header className="bg-background/85 sticky top-0 z-30 border-b border-border/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
           {user ? (
             <Button
@@ -129,7 +124,7 @@ export function AppHeader() {
               aria-controls="app-sidebar"
               onClick={() => setMenuOpen(true)}
             >
-              <SidebarSimpleIcon className="size-5" />
+              <SidebarSimpleIcon weight="duotone" className="size-5" />
             </Button>
           ) : null}
 
@@ -139,7 +134,7 @@ export function AppHeader() {
 
           <nav
             aria-label="Main"
-            className="ml-2 hidden items-center gap-1 lg:flex"
+            className="ml-3 hidden items-center gap-0.5 lg:flex"
           >
             {coreNavItems.map((item) => (
               <NavLink key={item.to} to={item.to} className={navLinkClass}>
@@ -148,7 +143,26 @@ export function AppHeader() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            {user?.role === 'APPLICANT' ? (
+              <NavLink
+                to="/document-generator"
+                className={({ isActive }) =>
+                  cn(
+                    'hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 md:inline-flex',
+                    isActive
+                      ? 'border-brand-200 bg-brand-100 text-brand-700'
+                      : 'border-brand-200/80 bg-brand-50/70 text-brand-700 hover:bg-brand-100',
+                  )
+                }
+              >
+                <SparkleIcon weight="fill" className="size-3.5" />
+                AI Studio
+              </NavLink>
+            ) : null}
+
+            <ThemeToggle />
+
             {user ? (
               <>
                 {user.role === 'APPLICANT' ? <ReminderBell /> : null}
@@ -158,8 +172,8 @@ export function AppHeader() {
                   aria-label="Your profile"
                   className={({ isActive }) =>
                     cn(
-                      'bg-brand-600 flex size-8 items-center justify-center rounded-full text-sm font-semibold text-white',
-                      'transition-shadow duration-300 ease-brand outline-none',
+                      'flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-sky-600 text-sm font-semibold text-white shadow-xs',
+                      'transition-shadow duration-200 outline-none',
                       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                       isActive && 'ring-2 ring-brand-200 ring-offset-2',
                     )

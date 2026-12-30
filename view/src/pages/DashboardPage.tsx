@@ -12,14 +12,17 @@ import {
   CurrencyCircleDollarIcon,
   FilesIcon,
   GaugeIcon,
+  GlobeHemisphereWestIcon,
   GraduationCapIcon,
   HospitalIcon,
   ListChecksIcon,
   MagicWandIcon,
+  MagnifyingGlassIcon,
   PiggyBankIcon,
   SealCheckIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
+  SparkleIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -35,6 +38,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/hooks/useAuth'
@@ -52,115 +56,174 @@ import type { PageResponse } from '@/types/search'
 
 const RECENT_APPLICATION_COUNT = 3
 
-const tools = [
-  {
-    to: '/documents',
-    icon: FilesIcon,
-    title: 'Documents',
-    description: 'Upload, download and edit the files each application needs.',
-  },
-  {
-    to: '/document-check',
-    icon: CheckCircleIcon,
-    title: 'Document check',
-    description: 'See which required documents are still missing or invalid.',
-  },
+type ToolCategory = 'all' | 'ai-docs' | 'readiness' | 'discover' | 'travel'
+
+interface WorkspaceTool {
+  to: string
+  icon: typeof FilesIcon
+  title: string
+  description: string
+  category: Exclude<ToolCategory, 'all'>
+  accent: string
+  ai?: boolean
+}
+
+const categoryTabs: ReadonlyArray<{ id: ToolCategory; label: string }> = [
+  { id: 'all', label: 'All tools' },
+  { id: 'ai-docs', label: 'AI & Documents' },
+  { id: 'readiness', label: 'Readiness & Finance' },
+  { id: 'discover', label: 'Discover' },
+  { id: 'travel', label: 'Travel & Schedule' },
+]
+
+const tools: WorkspaceTool[] = [
   {
     to: '/document-generator',
     icon: MagicWandIcon,
-    title: 'Document generator',
+    title: 'AI Document Studio',
     description:
-      'Generate an SOP or cover letter from your profile and keep every version.',
-  },
-  {
-    to: '/timeline',
-    icon: ChartLineUpIcon,
-    title: 'Timeline',
-    description: 'Every deadline and task, in the order you will meet them.',
-  },
-  {
-    to: '/financial-plan',
-    icon: CalculatorIcon,
-    title: 'Financial plan',
-    description: 'Estimate tuition, living and relocation costs per application.',
-  },
-  {
-    to: '/financial-assessment',
-    icon: PiggyBankIcon,
-    title: 'Proof of funds',
-    description: 'Check your funding against the plan and visa minimum.',
-  },
-  {
-    to: '/readiness',
-    icon: GaugeIcon,
-    title: 'Readiness',
-    description: 'See your score and the steps still missing.',
-  },
-  {
-    to: '/visa-risk',
-    icon: ShieldWarningIcon,
-    title: 'Visa risk',
-    description: 'Run a rule-based check and see what needs attention.',
-  },
-  {
-    to: '/readiness-review',
-    icon: SealCheckIcon,
-    title: 'Final review',
-    description: 'See blockers and warnings before you submit an application.',
+      'Generate tailored SOPs or cover letters from your profile with version history.',
+    category: 'ai-docs',
+    accent: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
+    ai: true,
   },
   {
     to: '/interview',
     icon: ChatCircleTextIcon,
-    title: 'Mock interview',
-    description: 'Practise visa questions with AI and review your feedback.',
+    title: 'Mock Visa Interview',
+    description:
+      'Practise realistic embassy questions with AI and review scored feedback.',
+    category: 'ai-docs',
+    accent: 'bg-violet-500/12 text-violet-600 dark:text-violet-400',
+    ai: true,
+  },
+  {
+    to: '/documents',
+    icon: FilesIcon,
+    title: 'Documents Vault',
+    description: 'Upload, organize, and download the files each application requires.',
+    category: 'ai-docs',
+    accent: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
+  },
+  {
+    to: '/document-check',
+    icon: CheckCircleIcon,
+    title: 'Document Check',
+    description: 'Spot missing, expired, or unverified documents before submitting.',
+    category: 'ai-docs',
+    accent: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
   },
   {
     to: '/tracking',
     icon: ListChecksIcon,
     title: 'Applications',
-    description: 'Move tasks along and watch each application progress.',
+    description: 'Move tasks along and track every university submission in one board.',
+    category: 'readiness',
+    accent: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
+  },
+  {
+    to: '/readiness',
+    icon: GaugeIcon,
+    title: 'Readiness Score',
+    description: 'See your 0–100 score and the exact steps still missing.',
+    category: 'readiness',
+    accent: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    to: '/visa-risk',
+    icon: ShieldWarningIcon,
+    title: 'Visa Risk Check',
+    description: 'Run a transparent rule-based check and surface risk factors early.',
+    category: 'readiness',
+    accent: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+  },
+  {
+    to: '/readiness-review',
+    icon: SealCheckIcon,
+    title: 'Final Review',
+    description: 'Review blockers and warnings right before you submit an application.',
+    category: 'readiness',
+    accent: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
+  },
+  {
+    to: '/financial-plan',
+    icon: CalculatorIcon,
+    title: 'Financial Plan',
+    description: 'Estimate tuition, living, and relocation budgets per application.',
+    category: 'readiness',
+    accent: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    to: '/financial-assessment',
+    icon: PiggyBankIcon,
+    title: 'Proof of Funds',
+    description: 'Verify your total funding against your budget and visa minimum.',
+    category: 'readiness',
+    accent: 'bg-teal-500/12 text-teal-600 dark:text-teal-400',
+  },
+  {
+    to: '/timeline',
+    icon: ChartLineUpIcon,
+    title: 'Timeline',
+    description: 'Every deadline and milestone, ordered chronologically.',
+    category: 'travel',
+    accent: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
   },
   {
     to: '/appointments',
     icon: CalendarCheckIcon,
     title: 'Appointments',
-    description: 'Book embassy, medical and university slots with reminders.',
+    description: 'Schedule embassy, medical, and university slots with reminders.',
+    category: 'travel',
+    accent: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
   },
   {
     to: '/departure',
     icon: AirplaneTakeoffIcon,
-    title: 'Departure plan',
-    description: 'Prepare flights, housing, money and papers before you leave.',
+    title: 'Departure Plan',
+    description: 'Prepare flights, housing, currency, and travel papers before flying.',
+    category: 'travel',
+    accent: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
   },
   {
     to: '/arrival',
     icon: AirplaneLandingIcon,
-    title: 'Arrival plan',
-    description: 'Settle in with a checklist for your first two weeks.',
+    title: 'Arrival Plan',
+    description: 'Settle in smoothly with a checklist for your first two weeks abroad.',
+    category: 'travel',
+    accent: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
   },
   {
     to: '/universities',
     icon: GraduationCapIcon,
     title: 'Universities',
-    description: 'Search programs by country, tuition and intake.',
+    description: 'Search programs by country, tuition, degree level, and intake.',
+    category: 'discover',
+    accent: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
   },
   {
     to: '/scholarships',
     icon: CurrencyCircleDollarIcon,
     title: 'Scholarships',
-    description: 'Find funding that fits your profile and deadlines.',
+    description: 'Find funding awards that fit your profile and track deadlines.',
+    category: 'discover',
+    accent: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
   },
   {
     to: '/careers',
     icon: BriefcaseIcon,
-    title: 'Careers',
-    description: 'Compare occupations, demand and salary outlook.',
+    title: 'Career Outlook',
+    description: 'Compare occupations, global demand, skills, and salary outlook.',
+    category: 'discover',
+    accent: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
   },
   {
     to: '/hospitals',
     icon: HospitalIcon,
     title: 'Hospitals',
-    description: 'Look up hospitals and departments near a university.',
+    description: 'Look up hospitals and medical departments near target universities.',
+    category: 'discover',
+    accent: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
   },
 ]
 
@@ -181,6 +244,7 @@ interface StatTileProps {
   label: string
   value: string
   caption: string
+  accent: string
   loading: boolean
 }
 
@@ -190,26 +254,29 @@ function StatTile({
   label,
   value,
   caption,
+  accent,
   loading,
 }: StatTileProps) {
   return (
-    <Link
-      to={to}
-      className="group bg-card rounded-xl border border-border/80 p-5 transition-colors duration-300 ease-brand hover:border-brand-200"
-    >
+    <Link to={to} className="card-interactive group p-5">
       <div className="flex items-start justify-between gap-2">
-        <span className="bg-brand-50 text-brand-600 flex size-9 items-center justify-center rounded-lg">
+        <span
+          className={cn(
+            'flex size-10 items-center justify-center rounded-xl',
+            accent,
+          )}
+        >
           <Icon weight="duotone" className="size-5" aria-hidden />
         </span>
         <ArrowRightIcon
           aria-hidden
-          className="text-muted-foreground size-4 transition-transform duration-300 ease-brand group-hover:translate-x-0.5"
+          className="text-muted-foreground size-4 transition-transform duration-200 group-hover:translate-x-1"
         />
       </div>
       {loading ? (
-        <Skeleton className="mt-4 h-8 w-12" />
+        <Skeleton className="mt-4 h-8 w-14" />
       ) : (
-        <p className="heading-5 mt-4 tabular-nums">{value}</p>
+        <p className="heading-4 mt-4 tabular-nums">{value}</p>
       )}
       <p className="title-4 mt-1">{label}</p>
       <p className="caption-5 text-muted-foreground mt-0.5">{caption}</p>
@@ -228,6 +295,8 @@ export function DashboardPage() {
     useState<PageResponse<DocumentRecord> | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState<ToolCategory>('all')
+  const [toolQuery, setToolQuery] = useState('')
 
   useEffect(() => {
     let active = true
@@ -237,60 +306,62 @@ export function DashboardPage() {
       listApplications(0, RECENT_APPLICATION_COUNT),
       listReminders(0, 3, 'SENT'),
       listDocuments({ page: 0, size: 1 }),
-    ] as const).then(([profileResult, applicationsResult, remindersResult, documentsResult]) => {
-      if (!active) {
-        return
-      }
+    ] as const).then(
+      ([profileResult, applicationsResult, remindersResult, documentsResult]) => {
+        if (!active) {
+          return
+        }
 
-      const problems: string[] = []
+        const problems: string[] = []
 
-      if (profileResult.status === 'fulfilled') {
-        setProfile(profileResult.value)
-      } else if (!isNotFoundError(profileResult.reason)) {
-        problems.push(
-          getApiErrorMessage(
-            profileResult.reason,
-            'Unable to load your profile.',
-          ),
-        )
-      }
+        if (profileResult.status === 'fulfilled') {
+          setProfile(profileResult.value)
+        } else if (!isNotFoundError(profileResult.reason)) {
+          problems.push(
+            getApiErrorMessage(
+              profileResult.reason,
+              'Unable to load your profile.',
+            ),
+          )
+        }
 
-      if (applicationsResult.status === 'fulfilled') {
-        setApplications(applicationsResult.value)
-      } else {
-        problems.push(
-          getApiErrorMessage(
-            applicationsResult.reason,
-            'Unable to load your applications.',
-          ),
-        )
-      }
+        if (applicationsResult.status === 'fulfilled') {
+          setApplications(applicationsResult.value)
+        } else {
+          problems.push(
+            getApiErrorMessage(
+              applicationsResult.reason,
+              'Unable to load your applications.',
+            ),
+          )
+        }
 
-      if (remindersResult.status === 'fulfilled') {
-        setReminders(remindersResult.value)
-      } else {
-        problems.push(
-          getApiErrorMessage(
-            remindersResult.reason,
-            'Unable to load your reminders.',
-          ),
-        )
-      }
+        if (remindersResult.status === 'fulfilled') {
+          setReminders(remindersResult.value)
+        } else {
+          problems.push(
+            getApiErrorMessage(
+              remindersResult.reason,
+              'Unable to load your reminders.',
+            ),
+          )
+        }
 
-      if (documentsResult.status === 'fulfilled') {
-        setDocuments(documentsResult.value)
-      } else {
-        problems.push(
-          getApiErrorMessage(
-            documentsResult.reason,
-            'Unable to load your documents.',
-          ),
-        )
-      }
+        if (documentsResult.status === 'fulfilled') {
+          setDocuments(documentsResult.value)
+        } else {
+          problems.push(
+            getApiErrorMessage(
+              documentsResult.reason,
+              'Unable to load your documents.',
+            ),
+          )
+        }
 
-      setError(problems[0] ?? null)
-      setIsLoading(false)
-    })
+        setError(problems[0] ?? null)
+        setIsLoading(false)
+      },
+    )
 
     return () => {
       active = false
@@ -305,35 +376,137 @@ export function DashboardPage() {
   const recentApplications = applications?.content ?? []
   const waitingReminders = reminders?.content ?? []
 
+  const radius = 38
+  const circumference = 2 * Math.PI * radius
+  const strokeDashoffset = circumference - (percent / 100) * circumference
+
+  const query = toolQuery.trim().toLowerCase()
+  const filteredTools = tools.filter((tool) => {
+    const matchesCategory =
+      selectedCategory === 'all' || tool.category === selectedCategory
+    const matchesQuery =
+      !query ||
+      tool.title.toLowerCase().includes(query) ||
+      tool.description.toLowerCase().includes(query)
+    return matchesCategory && matchesQuery
+  })
+
   return (
     <main className="bg-background min-h-svh">
       <AppHeader />
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        <header className="max-w-3xl space-y-3">
-          <p className="caption-3 text-brand-600">Dashboard</p>
-          <h1 className="heading-3 text-balance">
-            {greeting()}, {name}.
-          </h1>
-          <p className="body-3 text-muted-foreground max-w-[680px]">
-            One place for your applications, documents and deadlines. Pick up
-            wherever you left off.
-          </p>
+      <section className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+        {/* Command Center Hero Banner */}
+        <header className="hero-mesh relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 shadow-[0_12px_40px_-24px_rgb(15_23_42/0.2)] sm:p-8 dark:shadow-[0_18px_48px_-24px_rgb(0_0_0/0.65)]">
+          <div
+            aria-hidden
+            className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_80%_80%_at_90%_10%,black,transparent)]"
+          />
+
+          <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="brand">
+                  <SparkleIcon weight="fill" className="size-3" />
+                  Student Command Center
+                </Badge>
+                {profile?.targetCountry ? (
+                  <Badge tone="neutral">
+                    <GlobeHemisphereWestIcon weight="duotone" className="size-3.5" />
+                    Target: {profile.targetCountry}
+                    {profile.intendedIntake ? ` · ${profile.intendedIntake}` : ''}
+                  </Badge>
+                ) : null}
+              </div>
+
+              <h1 className="heading-3 text-balance">
+                {greeting()}, {name}.
+              </h1>
+              <p className="body-3 text-muted-foreground max-w-xl">
+                Track applications, draft statements with AI, check visa readiness, and keep
+                every deadline moving forward from one place.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                <Button asChild size="sm">
+                  <Link to="/document-generator">
+                    <MagicWandIcon weight="duotone" className="size-4" />
+                    AI Document Studio
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/interview">
+                    <ChatCircleTextIcon weight="duotone" className="size-4" />
+                    Mock Interview
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/universities">
+                    <GraduationCapIcon weight="duotone" className="size-4" />
+                    Find Universities
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            {/* Circular Profile Readiness Ring */}
+            <Link
+              to="/profile"
+              className="bg-background/80 group flex shrink-0 items-center gap-4 rounded-2xl border border-border/80 p-4 backdrop-blur-md transition-colors hover:border-brand-200"
+            >
+              <div className="relative flex size-22 shrink-0 items-center justify-center">
+                <svg className="size-22 -rotate-90" viewBox="0 0 92 92">
+                  <circle
+                    cx="46"
+                    cy="46"
+                    r={radius}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="7"
+                    className="text-muted"
+                  />
+                  <circle
+                    cx="46"
+                    cy="46"
+                    r={radius}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={isLoading ? circumference : strokeDashoffset}
+                    className="text-brand-600 transition-all duration-700 ease-out"
+                  />
+                </svg>
+                <span className="title-1 text-foreground absolute font-bold tabular-nums">
+                  {isLoading ? '…' : `${percent}%`}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="caption-4 text-muted-foreground">Master profile</p>
+                <p className="title-3 text-foreground mt-0.5">
+                  {profile?.complete ? 'Complete' : 'Keep building'}
+                </p>
+                <span className="caption-3 text-brand-600 mt-1.5 inline-flex items-center gap-1">
+                  {profile ? 'Edit profile' : 'Start profile'}
+                  <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </div>
+            </Link>
+          </div>
         </header>
 
-        {error ? (
-          <Alert variant="destructive" className="mt-8">
-            {error}
-          </Alert>
-        ) : null}
+        {error ? <Alert variant="destructive">{error}</Alert> : null}
 
-        <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {/* KPI Metric Row */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatTile
             to="/tracking"
             icon={ListChecksIcon}
             label="Applications"
             value={String(applications?.totalItems ?? 0)}
-            caption="in your workspace"
+            caption="active in workspace"
+            accent="bg-indigo-500/12 text-indigo-600 dark:text-indigo-400"
             loading={isLoading}
           />
           <StatTile
@@ -341,7 +514,8 @@ export function DashboardPage() {
             icon={FilesIcon}
             label="Documents"
             value={String(documents?.totalItems ?? 0)}
-            caption="stored and private"
+            caption="stored privately"
+            accent="bg-sky-500/12 text-sky-600 dark:text-sky-400"
             loading={isLoading}
           />
           <StatTile
@@ -349,90 +523,35 @@ export function DashboardPage() {
             icon={BellIcon}
             label="Reminders"
             value={String(reminders?.totalItems ?? 0)}
-            caption="waiting for you"
+            caption="needing attention"
+            accent="bg-amber-500/12 text-amber-600 dark:text-amber-400"
             loading={isLoading}
           />
           <StatTile
-            to="/profile"
+            to="/readiness"
             icon={ShieldCheckIcon}
-            label="Profile"
+            label="Profile strength"
             value={isLoading ? '0%' : `${percent}%`}
-            caption={profile?.complete ? 'complete' : 'still growing'}
+            caption={profile?.complete ? 'submission ready' : 'check readiness'}
+            accent="bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
             loading={isLoading}
           />
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
+        {/* Recent Applications + Waiting Reminders */}
+        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <CardTitle>Profile completion</CardTitle>
+                  <CardTitle>Active applications</CardTitle>
                   <p className="caption-2 text-muted-foreground">
-                    Every feature reads from this profile, so a fuller one
-                    makes each step more accurate.
-                  </p>
-                </div>
-                {isLoading ? (
-                  <Skeleton className="h-8 w-14" />
-                ) : (
-                  <span className="heading-4 tabular-nums">{percent}%</span>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {isLoading ? (
-                <Skeleton className="h-2 w-full rounded-full" />
-              ) : (
-                <Progress value={percent} aria-label="Profile completion" />
-              )}
-
-              {isLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-56" />
-                  <Skeleton className="h-4 w-40" />
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={profile?.complete ? 'success' : 'brand'}>
-                    {profile?.complete ? (
-                      <CheckCircleIcon weight="fill" className="size-3.5" />
-                    ) : null}
-                    {profile?.complete ? 'Complete' : 'In progress'}
-                  </Badge>
-                  <span className="caption-2 text-muted-foreground">
-                    {profile
-                      ? `${profile.educations.length} education, ${profile.workExperiences.length} work, ${profile.languageTests.length} language test`
-                      : 'No profile saved yet'}
-                  </span>
-                </div>
-              )}
-
-              {isLoading ? (
-                <Skeleton className="h-10 w-44 rounded-lg" />
-              ) : (
-                <Button asChild>
-                  <Link to="/profile">
-                    {profile ? 'Review my profile' : 'Create my profile'}
-                    <ArrowRightIcon className="size-4" />
-                  </Link>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <CardTitle>Waiting for you</CardTitle>
-                  <p className="caption-2 text-muted-foreground">
-                    Reminders Passage has flagged.
+                    Your latest target programs and their immediate next step.
                   </p>
                 </div>
                 <Link
-                  to="/reminders"
-                  className="caption-3 text-brand-600 hover:text-brand-700 rounded-lg transition-colors duration-300 ease-brand"
+                  to="/tracking"
+                  className="caption-3 text-brand-600 hover:text-brand-700 shrink-0 transition-colors"
                 >
                   View all
                 </Link>
@@ -441,14 +560,104 @@ export function DashboardPage() {
             <CardContent>
               {isLoading ? (
                 <div className="space-y-3">
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                </div>
+              ) : recentApplications.length === 0 ? (
+                <EmptyState
+                  icon={<GraduationCapIcon weight="duotone" />}
+                  title="No applications yet"
+                  description="Pick a university and program to create your first application. PassageAI builds the full timeline for you."
+                  action={
+                    <Button asChild size="sm">
+                      <Link to="/universities">Find a university</Link>
+                    </Button>
+                  }
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {recentApplications.map((application) => (
+                    <li key={application.id}>
+                      <Link
+                        to="/tracking"
+                        className="bg-sand-50/80 hover:border-brand-200 hover:bg-brand-50/40 block rounded-xl border border-border/70 p-4 transition-colors"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="title-3 truncate">
+                              {application.universityName}
+                            </p>
+                            <p className="caption-2 text-muted-foreground">
+                              {application.programName} · {application.targetIntake}
+                            </p>
+                          </div>
+                          <Badge tone={applicationStatusTone(application.status)}>
+                            {applicationStatusLabel(application.status)}
+                          </Badge>
+                        </div>
+
+                        <div className="mt-3 flex items-center gap-3">
+                          <Progress
+                            value={application.progressPercent}
+                            aria-label={`${application.universityName} progress`}
+                            className="h-1.5 max-w-56"
+                          />
+                          <span className="caption-4 text-muted-foreground tabular-nums">
+                            {application.completedTaskCount}/
+                            {application.taskCount} tasks
+                          </span>
+                        </div>
+
+                        {application.nextTaskTitle ? (
+                          <p className="caption-2 text-muted-foreground mt-2">
+                            Next: <span className="text-foreground font-medium">{application.nextTaskTitle}</span>
+                            {application.nextTaskDueDate
+                              ? ` · ${formatDate(application.nextTaskDueDate)}`
+                              : ''}
+                          </p>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <CardTitle>Upcoming reminders</CardTitle>
+                  <p className="caption-2 text-muted-foreground">
+                    Deadlines and appointments flagged for you.
+                  </p>
+                </div>
+                <Link
+                  to="/reminders"
+                  className="caption-3 text-brand-600 hover:text-brand-700 shrink-0 transition-colors"
+                >
+                  View all
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
                 </div>
               ) : waitingReminders.length === 0 ? (
-                <p className="caption-2 text-muted-foreground">
-                  Nothing waiting. Reminders appear here when a task or
-                  appointment comes due.
-                </p>
+                <div className="bg-sand-50/80 rounded-xl border border-border/70 p-4 text-center">
+                  <CheckCircleIcon
+                    weight="duotone"
+                    className="text-success mx-auto size-7"
+                  />
+                  <p className="body-5 text-foreground mt-2">All caught up</p>
+                  <p className="caption-5 text-muted-foreground mt-1">
+                    Reminders appear automatically when tasks or appointments come due.
+                  </p>
+                </div>
               ) : (
                 <ul className="divide-border/70 divide-y">
                   {waitingReminders.map((reminder) => (
@@ -465,128 +674,113 @@ export function DashboardPage() {
           </Card>
         </div>
 
-        <section className="mt-10">
-          <div className="flex items-end justify-between gap-4">
+        {/* Categorized Workspace Tools with Live Search */}
+        <section className="space-y-5 pt-2">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="heading-6">Your applications</h2>
+              <h2 className="heading-5">Workspace tools</h2>
               <p className="caption-2 text-muted-foreground mt-1">
-                The most recent ones, with their next task.
+                Filter by stage or search to jump straight into any module.
               </p>
             </div>
-            <Link
-              to="/tracking"
-              className="caption-3 text-brand-600 hover:text-brand-700 rounded-lg transition-colors duration-300 ease-brand"
-            >
-              View all
-            </Link>
-          </div>
 
-          <div className="mt-4">
-            {isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-24 w-full rounded-xl" />
-                <Skeleton className="h-24 w-full rounded-xl" />
-              </div>
-            ) : recentApplications.length === 0 ? (
-              <EmptyState
-                icon={<GraduationCapIcon weight="duotone" />}
-                title="No applications yet"
-                description="Pick a university and program to create your first application. Passage builds the timeline for you."
-                action={
-                  <Button asChild size="sm">
-                    <Link to="/universities">Find a university</Link>
-                  </Button>
-                }
+            <div className="relative w-full sm:w-64">
+              <MagnifyingGlassIcon
+                aria-hidden
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
               />
-            ) : (
-              <ul className="bg-card overflow-hidden rounded-xl border border-border/80">
-                {recentApplications.map((application) => (
-                  <li
-                    key={application.id}
-                    className="border-border/70 border-b last:border-b-0"
+              <Input
+                value={toolQuery}
+                onChange={(event) => setToolQuery(event.target.value)}
+                placeholder="Search tools..."
+                aria-label="Filter workspace tools"
+                className="h-9 pl-9"
+              />
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Tool categories"
+            className="flex flex-wrap gap-1.5"
+          >
+            {categoryTabs.map((tab) => {
+              const active = selectedCategory === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedCategory(tab.id)}
+                  className={cn(
+                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200',
+                    active
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'bg-card text-muted-foreground hover:border-brand-200 hover:text-foreground border border-border/80',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {filteredTools.length === 0 ? (
+            <EmptyState
+              icon={<MagnifyingGlassIcon weight="duotone" />}
+              title="No matching tools"
+              description="Try another search term or switch back to All tools."
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedCategory('all')
+                    setToolQuery('')
+                  }}
+                >
+                  Reset filter
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredTools.map((tool) => (
+                <Link
+                  key={tool.to}
+                  to={tool.to}
+                  className="card-interactive group flex items-start gap-4 p-5"
+                >
+                  <span
+                    className={cn(
+                      'flex size-11 shrink-0 items-center justify-center rounded-xl',
+                      tool.accent,
+                    )}
                   >
-                    <Link
-                      to="/tracking"
-                      className="block px-5 py-4 transition-colors duration-300 ease-brand hover:bg-sand-50"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="title-2 truncate">
-                            {application.universityName}
-                          </p>
-                          <p className="caption-2 text-muted-foreground">
-                            {application.programName} · {application.targetIntake}
-                          </p>
-                        </div>
-                        <Badge tone={applicationStatusTone(application.status)}>
-                          {applicationStatusLabel(application.status)}
-                        </Badge>
-                      </div>
-
-                      <div className="mt-3 flex items-center gap-3">
-                        <Progress
-                          value={application.progressPercent}
-                          aria-label={`${application.universityName} progress`}
-                          className="h-1.5 max-w-56"
-                        />
-                        <span className="caption-4 text-muted-foreground tabular-nums">
-                          {application.completedTaskCount}/
-                          {application.taskCount} tasks
+                    <tool.icon weight="duotone" className="size-5.5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="title-3 truncate">{tool.title}</span>
+                      {tool.ai ? (
+                        <span className="bg-brand-100 text-brand-700 rounded-md px-1.5 py-0.5 text-[10px] font-bold">
+                          AI
                         </span>
-                      </div>
-
-                      {application.nextTaskTitle ? (
-                        <p className="caption-2 text-muted-foreground mt-2">
-                          Next: {application.nextTaskTitle}
-                          {application.nextTaskDueDate
-                            ? ` · ${formatDate(application.nextTaskDueDate)}`
-                            : ''}
-                        </p>
                       ) : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section className="mt-10">
-          <div>
-            <h2 className="heading-6">Everything in your workspace</h2>
-            <p className="caption-2 text-muted-foreground mt-1">
-              All of it is live today, not a roadmap.
-            </p>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map((tool) => (
-              <Link
-                key={tool.to}
-                to={tool.to}
-                className={cn(
-                  'group bg-card flex items-start gap-4 rounded-xl border border-border/80 p-5',
-                  'transition-colors duration-300 ease-brand hover:border-brand-200',
-                )}
-              >
-                <span className="bg-brand-50 text-brand-600 flex size-10 shrink-0 items-center justify-center rounded-lg">
-                  <tool.icon weight="duotone" className="size-5" aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1.5">
-                    <span className="title-3">{tool.title}</span>
-                    <ArrowRightIcon
-                      aria-hidden
-                      className="text-muted-foreground size-3.5 transition-transform duration-300 ease-brand group-hover:translate-x-0.5"
-                    />
+                      <ArrowRightIcon
+                        aria-hidden
+                        className="text-muted-foreground ml-auto size-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                      />
+                    </span>
+                    <span className="caption-2 text-muted-foreground mt-1 block">
+                      {tool.description}
+                    </span>
                   </span>
-                  <span className="caption-2 text-muted-foreground mt-1 block">
-                    {tool.description}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </section>
     </main>
