@@ -89,7 +89,7 @@ export function RegisterPage() {
             <p className="text-destructive text-sm">{fieldErrors.password}</p>
           ) : (
             <p className="text-muted-foreground text-sm">
-              Use at least 8 characters.
+              Use at least 8 characters with a letter and a number.
             </p>
           )}
         </div>
