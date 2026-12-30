@@ -1,9 +1,13 @@
 package com.PassageAI.backend.controller;
 
 import com.PassageAI.backend.dto.AuthResponse;
+import com.PassageAI.backend.dto.ForgotPasswordRequest;
 import com.PassageAI.backend.dto.LoginRequest;
+import com.PassageAI.backend.dto.MessageResponse;
 import com.PassageAI.backend.dto.RegisterRequest;
+import com.PassageAI.backend.dto.ResetPasswordRequest;
 import com.PassageAI.backend.service.AuthService;
+import com.PassageAI.backend.service.PasswordResetService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/register")
@@ -31,5 +37,18 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/forgot-password")
+    public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return new MessageResponse(
+                "If an account exists for that email, a password reset link has been sent.");
+    }
+
+    @PostMapping("/reset-password")
+    public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.newPassword());
+        return new MessageResponse("Your password has been updated. You can now log in.");
     }
 }

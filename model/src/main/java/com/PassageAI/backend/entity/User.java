@@ -60,6 +60,10 @@ public class User {
         this.lastLoginAt = loginAt;
     }
 
+    public void updatePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -25,6 +25,10 @@ For zero-cost AI, either free OpenAI-compatible provider works out of the box:
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL. For Neon: `jdbc:postgresql://<host>/<db>?sslmode=require` |
 | `JWT_SECRET` | New random value (32+ chars), not the one used in development |
 | `CORS_ALLOWED_ORIGINS` | Exact frontend address, without a trailing slash |
+| `FRONTEND_BASE_URL` | Same frontend address, used inside password-reset links |
+| `EMAIL_PROVIDER` | `brevo` (300 free emails/day, works with verified Gmail) or `resend` (100/day) |
+| `EMAIL_API_KEY` | Free API key from Brevo or Resend (leave blank in local dev to log links) |
+| `EMAIL_FROM_EMAIL` | Verified sender email address in Brevo or Resend |
 | `AI_SERVICE_URL` | Address of the AI service |
 | `AI_INTERNAL_API_KEY` | Same shared secret configured on the AI service |
 | `AI_DAILY_DOCUMENT_LIMIT` | Per-user daily SOP/cover-letter generation cap (default `10`) |
@@ -49,9 +53,10 @@ Set the build argument / environment variable `VITE_API_URL` to the backend addr
 |---|---|---|---|
 | Database | Neon PostgreSQL (Free) | — | 0.5 GB storage, always-on free tier |
 | File storage | Supabase Storage (Free) | — | Create one **Private** bucket named `documents` |
+| Email | Brevo (Free) or Resend (Free) | — | Brevo gives 300 emails/day with a verified Gmail (no custom domain needed) |
 | AI provider | Google AI Studio (Gemini) or Groq | — | Free API key, no credit card needed |
 | AI service | Render Web Service (Free) | `ai-service/` (`ai-service/Dockerfile`) | Set `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_INTERNAL_API_KEY` |
-| Backend | Render Web Service (Free) | repo root (`controller/Dockerfile`) | Set Neon, Supabase, `JWT_SECRET`, `AI_SERVICE_URL`, `AI_INTERNAL_API_KEY`, `CORS_ALLOWED_ORIGINS` |
+| Backend | Render Web Service (Free) | repo root (`controller/Dockerfile`) | Set Neon, Supabase, Brevo/Resend, `JWT_SECRET`, `AI_SERVICE_URL`, `AI_INTERNAL_API_KEY`, `CORS_ALLOWED_ORIGINS`, `FRONTEND_BASE_URL` |
 | Frontend | Cloudflare Pages or Vercel (Free) | `view/` (`npm run build`, output `dist`) | Set `VITE_API_URL=https://<your-backend>.onrender.com/api` |
 
 > Free Render services sleep after 15 minutes of inactivity (~30–60 s cold start on first request). A free uptime monitor (such as UptimeRobot) pinging `/api/health` and the AI service `/health` every 14 minutes keeps them warm during active hours.
@@ -60,6 +65,7 @@ Set the build argument / environment variable `VITE_API_URL` to the backend addr
 
 1. Open `/universities` and `/scholarships` while logged out to confirm public browsing works.
 2. Register, save a profile and create an application.
-3. Upload a document, redeploy the backend and download it again.
-4. Generate a document and answer one interview question.
-5. Sign in as admin and open the usage page.
+3. Click **Forgot password?** on `/login` and confirm the reset email opens `/reset-password` and updates your password.
+4. Upload a document, redeploy the backend and download it again.
+5. Generate a document and answer one interview question.
+6. Sign in as admin and open the usage page.

@@ -79,6 +79,11 @@ const FinancialPlanningPage = lazy(() =>
     default: page.FinancialPlanningPage,
   })),
 )
+const ForgotPasswordPage = lazy(() =>
+  import('@/pages/ForgotPasswordPage').then((page) => ({
+    default: page.ForgotPasswordPage,
+  })),
+)
 const HospitalPage = lazy(() =>
   import('@/pages/HospitalPage').then((page) => ({
     default: page.HospitalPage,
@@ -134,6 +139,11 @@ const ReminderPage = lazy(() =>
     default: page.ReminderPage,
   })),
 )
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/ResetPasswordPage').then((page) => ({
+    default: page.ResetPasswordPage,
+  })),
+)
 const ScholarshipPage = lazy(() =>
   import('@/pages/ScholarshipPage').then((page) => ({
     default: page.ScholarshipPage,
@@ -163,6 +173,8 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/careers" element={<CareerPage />} />
