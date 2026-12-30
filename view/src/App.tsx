@@ -165,6 +165,10 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/careers" element={<CareerPage />} />
+          <Route path="/universities" element={<UniversityPage />} />
+          <Route path="/scholarships" element={<ScholarshipPage />} />
+          <Route path="/hospitals" element={<HospitalPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<ApplicantRoute />}>
@@ -195,10 +199,6 @@ function App() {
                 element={<DocumentGeneratorPage />}
               />
             </Route>
-            <Route path="/careers" element={<CareerPage />} />
-            <Route path="/universities" element={<UniversityPage />} />
-            <Route path="/scholarships" element={<ScholarshipPage />} />
-            <Route path="/hospitals" element={<HospitalPage />} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/sources" element={<AdminSourcesPage />} />

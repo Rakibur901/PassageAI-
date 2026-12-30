@@ -47,6 +47,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/health", "/api/auth/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/universities/**",
+                                "/api/scholarships/**",
+                                "/api/occupations/**",
+                                "/api/hospitals/**",
+                                "/api/departments/**")
+                                .permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

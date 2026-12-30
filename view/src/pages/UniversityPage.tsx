@@ -6,8 +6,10 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { getApiErrorMessage } from '@/api/errors'
+import { useAuth } from '@/hooks/useAuth'
 import {
   addUniversityToShortlist,
   compareUniversities,
@@ -140,6 +142,10 @@ function ProgramRow({ program }: { program: UniversityProgram }) {
 }
 
 export function UniversityPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const isApplicant = user?.role === 'APPLICANT'
+
   const [filterOptions, setFilterOptions] =
     useState<UniversityFilters>(EMPTY_FILTERS)
 
@@ -188,20 +194,22 @@ export function UniversityPage() {
         // The search still works without the suggested options.
       })
 
-    getUniversityShortlist()
-      .then((items) => {
-        if (active) {
-          setShortlist(items)
-        }
-      })
-      .catch(() => {
-        // The shortlist stays empty until the API or profile is ready.
-      })
+    if (isApplicant) {
+      getUniversityShortlist()
+        .then((items) => {
+          if (active) {
+            setShortlist(items)
+          }
+        })
+        .catch(() => {
+          // The shortlist stays empty until the API or profile is ready.
+        })
+    }
 
     return () => {
       active = false
     }
-  }, [])
+  }, [isApplicant])
 
   useEffect(() => {
     let active = true
@@ -305,6 +313,10 @@ export function UniversityPage() {
   }
 
   async function openShortlist() {
+    if (!user) {
+      navigate('/login')
+      return
+    }
     setShortlistOpen(true)
     setShortlistLoading(true)
     setShortlistError(null)
@@ -320,6 +332,10 @@ export function UniversityPage() {
   }
 
   async function toggleShortlist(universityId: string) {
+    if (!user) {
+      navigate('/login')
+      return
+    }
     setActionError(null)
     const isSaved = shortlist.some((item) => item.id === universityId)
     try {

@@ -60,13 +60,13 @@ public class UniversityController {
     public List<UniversityDetailResponse> compare(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam List<UUID> ids) {
-        return universityService.compare(ids, principal.id());
+        return universityService.compare(ids, principal == null ? null : principal.id());
     }
 
     @GetMapping("/{id}")
     public UniversityDetailResponse detail(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID id) {
-        return universityService.detail(id, principal.id());
+        return universityService.detail(id, principal == null ? null : principal.id());
     }
 }

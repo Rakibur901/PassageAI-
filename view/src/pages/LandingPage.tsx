@@ -195,15 +195,39 @@ export function LandingPage() {
               </Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link to={isAuthenticated ? '/profile' : '/login'}>
-                {isAuthenticated ? 'Go to profile' : 'Log in'}
+              <Link to={isAuthenticated ? '/profile' : '/universities'}>
+                {isAuthenticated ? 'Go to profile' : 'Explore universities'}
               </Link>
             </Button>
           </div>
 
-          <p className="caption-2 text-muted-foreground mt-6">
-            Built as a CSE470 course project at BRAC University.
-          </p>
+          <div className="caption-2 text-muted-foreground mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+            <span>Browse without signing in:</span>
+            <Link
+              to="/universities"
+              className="text-foreground hover:text-brand-600 underline underline-offset-4 transition-colors"
+            >
+              Universities
+            </Link>
+            <Link
+              to="/scholarships"
+              className="text-foreground hover:text-brand-600 underline underline-offset-4 transition-colors"
+            >
+              Scholarships
+            </Link>
+            <Link
+              to="/careers"
+              className="text-foreground hover:text-brand-600 underline underline-offset-4 transition-colors"
+            >
+              Careers
+            </Link>
+            <Link
+              to="/hospitals"
+              className="text-foreground hover:text-brand-600 underline underline-offset-4 transition-colors"
+            >
+              Hospitals
+            </Link>
+          </div>
         </div>
 
         {isAuthenticated && profileCompletion !== null ? (

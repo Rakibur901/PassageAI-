@@ -52,8 +52,28 @@ public class InterviewService {
     private final ApplicantProfileRepository profileRepository;
     private final VisaRiskAssessmentRepository assessmentRepository;
     private final AiClientService aiClientService;
+    private final AiQuotaService aiQuotaService;
     private final TransactionOperations transactions;
     private final Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public InterviewService(InterviewSessionRepository interviewSessionRepository,
+                            ApplicationRepository applicationRepository,
+                            ApplicantProfileRepository profileRepository,
+                            VisaRiskAssessmentRepository assessmentRepository,
+                            AiClientService aiClientService,
+                            AiQuotaService aiQuotaService,
+                            TransactionOperations transactions,
+                            Clock clock) {
+        this.interviewSessionRepository = interviewSessionRepository;
+        this.applicationRepository = applicationRepository;
+        this.profileRepository = profileRepository;
+        this.assessmentRepository = assessmentRepository;
+        this.aiClientService = aiClientService;
+        this.aiQuotaService = aiQuotaService;
+        this.transactions = transactions;
+        this.clock = clock;
+    }
 
     public InterviewService(InterviewSessionRepository interviewSessionRepository,
                             ApplicationRepository applicationRepository,
@@ -62,13 +82,9 @@ public class InterviewService {
                             AiClientService aiClientService,
                             TransactionOperations transactions,
                             Clock clock) {
-        this.interviewSessionRepository = interviewSessionRepository;
-        this.applicationRepository = applicationRepository;
-        this.profileRepository = profileRepository;
-        this.assessmentRepository = assessmentRepository;
-        this.aiClientService = aiClientService;
-        this.transactions = transactions;
-        this.clock = clock;
+        this(interviewSessionRepository, applicationRepository, profileRepository,
+                assessmentRepository, aiClientService, AiQuotaService.unlimited(clock),
+                transactions, clock);
     }
 
     /** Starts a session and stores the interviewer's first question. */
@@ -76,6 +92,7 @@ public class InterviewService {
         AiInterviewRequest request = transactions.execute(status -> new AiInterviewRequest(
                 buildContext(requireOwnedApplication(userId, applicationId)), List.of()));
 
+        aiQuotaService.consume(userId, AiQuotaService.Feature.INTERVIEW_TURN);
         String question = aiClientService.nextQuestion(request);
 
         return transactions.execute(status -> {
@@ -104,6 +121,7 @@ public class InterviewService {
             return new AiInterviewRequest(buildContext(session.getApplication()), messages);
         });
 
+        aiQuotaService.consume(userId, AiQuotaService.Feature.INTERVIEW_TURN);
         String question = aiClientService.nextQuestion(aiRequest);
 
         return transactions.execute(status -> {

@@ -34,14 +34,18 @@ public class AiClientService {
     public AiClientService(
             @Value("${app.ai.base-url:http://localhost:8000}") String baseUrl,
             @Value("${app.ai.connect-timeout-ms:3000}") long connectTimeoutMs,
-            @Value("${app.ai.read-timeout-ms:30000}") long readTimeoutMs) {
+            @Value("${app.ai.read-timeout-ms:30000}") long readTimeoutMs,
+            @Value("${app.ai.internal-api-key:}") String internalApiKey) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
         requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
-        this.restClient = RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+        if (internalApiKey != null && !internalApiKey.isBlank()) {
+            builder.defaultHeader("X-Internal-Api-Key", internalApiKey.trim());
+        }
+        this.restClient = builder.build();
     }
 
     /** Package-private constructor for tests using a bound RestClient. */

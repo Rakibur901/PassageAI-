@@ -4,7 +4,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
 from app.config import get_settings, load_env_file
+from app.main import app
 
 
 class LoadEnvFileTests(unittest.TestCase):
@@ -32,6 +35,34 @@ class LoadEnvFileTests(unittest.TestCase):
 
     def test_a_missing_file_is_ignored(self) -> None:
         load_env_file(self.path)
+
+
+class InternalApiKeyMiddlewareTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.client = TestClient(app)
+
+    def test_health_is_public_even_when_internal_key_is_set(self) -> None:
+        with patch.dict(os.environ, {"AI_INTERNAL_API_KEY": "secret-123"}, clear=True):
+            response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+
+    def test_ai_routes_reject_missing_or_wrong_internal_key(self) -> None:
+        payload = {"documentType": "SOP", "profile": {"fullName": "Alex"}}
+        with patch.dict(os.environ, {"AI_INTERNAL_API_KEY": "secret-123"}, clear=True):
+            missing = self.client.post("/ai/documents/generate", json=payload)
+            wrong = self.client.post(
+                "/ai/documents/generate",
+                json=payload,
+                headers={"X-Internal-Api-Key": "wrong"},
+            )
+            valid = self.client.post(
+                "/ai/documents/generate",
+                json=payload,
+                headers={"X-Internal-Api-Key": "secret-123"},
+            )
+        self.assertEqual(missing.status_code, 401)
+        self.assertEqual(wrong.status_code, 401)
+        self.assertEqual(valid.status_code, 200)
 
 
 if __name__ == "__main__":

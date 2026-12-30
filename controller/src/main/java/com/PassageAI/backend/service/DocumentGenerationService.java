@@ -48,9 +48,27 @@ public class DocumentGenerationService {
     private final ApplicantProfileRepository profileRepository;
     private final ApplicationRepository applicationRepository;
     private final AiClientService aiClientService;
+    private final AiQuotaService aiQuotaService;
     private final TransactionOperations transactions;
     private final Clock clock;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DocumentGenerationService(GeneratedDocumentRepository documentRepository,
+                                     ApplicantProfileRepository profileRepository,
+                                     ApplicationRepository applicationRepository,
+                                     AiClientService aiClientService,
+                                     AiQuotaService aiQuotaService,
+                                     TransactionOperations transactions,
+                                     Clock clock) {
+        this.documentRepository = documentRepository;
+        this.profileRepository = profileRepository;
+        this.applicationRepository = applicationRepository;
+        this.aiClientService = aiClientService;
+        this.aiQuotaService = aiQuotaService;
+        this.transactions = transactions;
+        this.clock = clock;
+    }
 
     public DocumentGenerationService(GeneratedDocumentRepository documentRepository,
                                      ApplicantProfileRepository profileRepository,
@@ -58,12 +76,8 @@ public class DocumentGenerationService {
                                      AiClientService aiClientService,
                                      TransactionOperations transactions,
                                      Clock clock) {
-        this.documentRepository = documentRepository;
-        this.profileRepository = profileRepository;
-        this.applicationRepository = applicationRepository;
-        this.aiClientService = aiClientService;
-        this.transactions = transactions;
-        this.clock = clock;
+        this(documentRepository, profileRepository, applicationRepository,
+                aiClientService, AiQuotaService.unlimited(clock), transactions, clock);
     }
 
     /** The AI call runs between two short transactions, so it holds no connection. */
@@ -77,6 +91,8 @@ public class DocumentGenerationService {
             return buildAiRequest(request, profile,
                     resolveApplication(profile, request.applicationId()));
         });
+
+        aiQuotaService.consume(userId, AiQuotaService.Feature.DOCUMENT_GENERATION);
 
         // Call the AI service first: if it fails, nothing is stored.
         String content = aiClientService.generateDocument(aiRequest);

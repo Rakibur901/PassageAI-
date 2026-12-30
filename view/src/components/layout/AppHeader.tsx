@@ -4,7 +4,7 @@ import {
   SignOutIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import { listReminders } from '@/api/reminders'
 import { Logo } from '@/components/brand/logo'
@@ -108,7 +108,7 @@ export function AppHeader() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const coreNavItems =
-    user?.role === 'ADMIN' ? adminCoreNavItems : applicantCoreNavItems
+    !user || user.role === 'ADMIN' ? adminCoreNavItems : applicantCoreNavItems
 
   function handleLogout() {
     logout()
@@ -119,19 +119,23 @@ export function AppHeader() {
     <>
       <header className="bg-background/80 sticky top-0 z-30 border-b border-border/70 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            aria-controls="app-sidebar"
-            onClick={() => setMenuOpen(true)}
-          >
-            <SidebarSimpleIcon className="size-5" />
-          </Button>
+          {user ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              aria-controls="app-sidebar"
+              onClick={() => setMenuOpen(true)}
+            >
+              <SidebarSimpleIcon className="size-5" />
+            </Button>
+          ) : null}
 
-          <Logo to={user?.role === 'ADMIN' ? '/admin' : '/dashboard'} />
+          <Logo
+            to={!user ? '/' : user.role === 'ADMIN' ? '/admin' : '/dashboard'}
+          />
 
           <nav
             aria-label="Main"
@@ -145,38 +149,53 @@ export function AppHeader() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {user?.role === 'APPLICANT' ? <ReminderBell /> : null}
+            {user ? (
+              <>
+                {user.role === 'APPLICANT' ? <ReminderBell /> : null}
 
-            <NavLink
-              to="/profile"
-              aria-label="Your profile"
-              className={({ isActive }) =>
-                cn(
-                  'bg-brand-600 flex size-8 items-center justify-center rounded-full text-sm font-semibold text-white',
-                  'transition-shadow duration-300 ease-brand outline-none',
-                  'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                  isActive && 'ring-2 ring-brand-200 ring-offset-2',
-                )
-              }
-            >
-              {initials(user?.email)}
-            </NavLink>
+                <NavLink
+                  to="/profile"
+                  aria-label="Your profile"
+                  className={({ isActive }) =>
+                    cn(
+                      'bg-brand-600 flex size-8 items-center justify-center rounded-full text-sm font-semibold text-white',
+                      'transition-shadow duration-300 ease-brand outline-none',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                      isActive && 'ring-2 ring-brand-200 ring-offset-2',
+                    )
+                  }
+                >
+                  {initials(user.email)}
+                </NavLink>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              aria-label="Log out"
-              className="max-sm:hidden"
-            >
-              <SignOutIcon className="size-4" />
-              <span className="hidden sm:inline">Log out</span>
-            </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLogout}
+                  aria-label="Log out"
+                  className="max-sm:hidden"
+                >
+                  <SignOutIcon className="size-4" />
+                  <span className="hidden sm:inline">Log out</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/login">Sign in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to="/register">Get started</Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      <AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {user ? (
+        <AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      ) : null}
     </>
   )
 }

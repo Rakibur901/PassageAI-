@@ -13,6 +13,7 @@ class Settings:
     ai_base_url: str = "https://api.openai.com/v1"
     ai_model: str = "gpt-4o-mini"
     ai_timeout_seconds: float = 25.0
+    internal_api_key: str = ""
 
     @property
     def provider_configured(self) -> bool:
@@ -36,4 +37,5 @@ def get_settings() -> Settings:
         ai_base_url=os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
         ai_model=os.getenv("AI_MODEL", "gpt-4o-mini"),
         ai_timeout_seconds=float(os.getenv("AI_TIMEOUT_SECONDS", "25")),
+        internal_api_key=os.getenv("AI_INTERNAL_API_KEY", "").strip(),
     )

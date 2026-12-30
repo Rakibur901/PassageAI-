@@ -1,12 +1,13 @@
 """Passage AI Python service: stateless document generation and mock interviews."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+import hmac
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
-from app.config import load_env_file
+from app.config import get_settings, load_env_file
 from app.llm import LLMError
 from app.routers import documents, interview
 
@@ -19,6 +20,18 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Passage AI Service", version="0.1.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def require_internal_api_key(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    expected = get_settings().internal_api_key
+    if expected and request.url.path.startswith("/ai/"):
+        provided = request.headers.get("X-Internal-Api-Key", "")
+        if not hmac.compare_digest(provided, expected):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+    return await call_next(request)
 
 
 @app.exception_handler(LLMError)

@@ -86,7 +86,9 @@ public class UniversityService {
     @Transactional(readOnly = true)
     public UniversityDetailResponse detail(UUID universityId, UUID userId) {
         University university = findActive(universityId);
-        Optional<ApplicantProfile> profile = applicantProfileRepository.findByUserId(userId);
+        Optional<ApplicantProfile> profile = userId == null
+                ? Optional.empty()
+                : applicantProfileRepository.findByUserId(userId);
         return detailOf(university, profile);
     }
 
@@ -109,7 +111,9 @@ public class UniversityService {
             throw new ResourceNotFoundException("One or more universities were not found");
         }
 
-        Optional<ApplicantProfile> profile = applicantProfileRepository.findByUserId(userId);
+        Optional<ApplicantProfile> profile = userId == null
+                ? Optional.empty()
+                : applicantProfileRepository.findByUserId(userId);
         return uniqueIds.stream()
                 .map(id -> detailOf(found.get(id), profile))
                 .toList();

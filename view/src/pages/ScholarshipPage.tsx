@@ -7,8 +7,10 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { getApiErrorMessage } from '@/api/errors'
+import { useAuth } from '@/hooks/useAuth'
 import {
   addScholarshipToShortlist,
   compareScholarships,
@@ -82,6 +84,10 @@ function deadlineLabel(scholarship: Scholarship): string {
 }
 
 export function ScholarshipPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const isApplicant = user?.role === 'APPLICANT'
+
   const [filterOptions, setFilterOptions] =
     useState<ScholarshipFilters>(EMPTY_FILTERS)
 
@@ -128,20 +134,22 @@ export function ScholarshipPage() {
         // The search still works without the suggested options.
       })
 
-    getScholarshipShortlist()
-      .then((items) => {
-        if (active) {
-          setShortlist(items)
-        }
-      })
-      .catch(() => {
-        // The shortlist stays empty until the API or profile is ready.
-      })
+    if (isApplicant) {
+      getScholarshipShortlist()
+        .then((items) => {
+          if (active) {
+            setShortlist(items)
+          }
+        })
+        .catch(() => {
+          // The shortlist stays empty until the API or profile is ready.
+        })
+    }
 
     return () => {
       active = false
     }
-  }, [])
+  }, [isApplicant])
 
   useEffect(() => {
     let active = true
@@ -245,6 +253,10 @@ export function ScholarshipPage() {
   }
 
   async function openShortlist() {
+    if (!user) {
+      navigate('/login')
+      return
+    }
     setShortlistOpen(true)
     setShortlistLoading(true)
     setShortlistError(null)
@@ -260,6 +272,10 @@ export function ScholarshipPage() {
   }
 
   async function toggleShortlist(scholarshipId: string) {
+    if (!user) {
+      navigate('/login')
+      return
+    }
     setActionError(null)
     const isSaved = shortlist.some((item) => item.id === scholarshipId)
     try {
