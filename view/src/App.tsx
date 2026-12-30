@@ -149,6 +149,11 @@ const ScholarshipPage = lazy(() =>
     default: page.ScholarshipPage,
   })),
 )
+const SecurityPage = lazy(() =>
+  import('@/pages/SecurityPage').then((page) => ({
+    default: page.SecurityPage,
+  })),
+)
 const TimelinePage = lazy(() =>
   import('@/pages/TimelinePage').then((page) => ({
     default: page.TimelinePage,
@@ -183,6 +188,7 @@ function App() {
           <Route path="/hospitals" element={<HospitalPage />} />
 
           <Route element={<ProtectedRoute />}>
+            <Route path="/security" element={<SecurityPage />} />
             <Route element={<ApplicantRoute />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />

@@ -43,3 +43,24 @@ export async function getMe(): Promise<User> {
   const { data } = await api.get<User>('/users/me')
   return data
 }
+
+export async function changePassword(payload: {
+  currentPassword: string
+  newPassword: string
+}): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>('/users/me/password', payload)
+  return data
+}
+
+export async function exportMyData(): Promise<Blob> {
+  const { data } = await api.get<Blob>('/users/me/export', {
+    responseType: 'blob',
+  })
+  return data
+}
+
+export async function deleteMyAccount(currentPassword: string): Promise<void> {
+  await api.delete('/users/me', {
+    data: { currentPassword },
+  })
+}

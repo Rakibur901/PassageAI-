@@ -107,9 +107,7 @@ public class PasswordResetService {
     /** Validates the token and replaces the user's password hash. */
     @Transactional
     public void resetPassword(String rawToken, String newPassword) {
-        if (newPassword.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at most 72 bytes");
-        }
+        AccountSecurityService.validateNewPassword(newPassword);
 
         String tokenHash = sha256Hex(rawToken);
         PasswordResetToken resetToken = tokenRepository.findByTokenHash(tokenHash)
@@ -123,7 +121,7 @@ public class PasswordResetService {
         }
 
         User user = resetToken.getUser();
-        user.updatePasswordHash(passwordEncoder.encode(newPassword));
+        user.updatePasswordHash(passwordEncoder.encode(newPassword), now);
         resetToken.markUsed(now);
     }
 

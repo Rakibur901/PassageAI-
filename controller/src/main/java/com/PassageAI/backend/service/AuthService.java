@@ -44,9 +44,7 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
         }
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at most 72 bytes");
-        }
+        AccountSecurityService.validateNewPassword(request.password());
 
         User user = new User(email, passwordEncoder.encode(request.password()), Role.APPLICANT);
         user.recordLogin(Instant.now(clock));

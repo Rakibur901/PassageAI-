@@ -16,6 +16,7 @@ import {
   HospitalIcon,
   HouseIcon,
   ListChecksIcon,
+  LockKeyIcon,
   MagicWandIcon,
   PiggyBankIcon,
   SealCheckIcon,
@@ -77,6 +78,7 @@ const exploreItems: MenuItem[] = [
 
 const accountItems: MenuItem[] = [
   { to: '/profile', label: 'My Profile', icon: UserCircleIcon },
+  { to: '/security', label: 'Security & Privacy', icon: LockKeyIcon },
 ]
 
 interface AppSidebarProps {
@@ -145,6 +147,12 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
             ],
           },
           { title: 'Reference Catalogs', items: exploreItems },
+          {
+            title: 'Account',
+            items: [
+              { to: '/security', label: 'Security & Privacy', icon: LockKeyIcon },
+            ],
+          },
         ]
       : [
           { title: 'Overview', items: overviewItems },

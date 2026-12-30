@@ -66,6 +66,7 @@ Set the build argument / environment variable `VITE_API_URL` to the backend addr
 1. Open `/universities` and `/scholarships` while logged out to confirm public browsing works.
 2. Register, save a profile and create an application.
 3. Click **Forgot password?** on `/login` and confirm the reset email opens `/reset-password` and updates your password.
-4. Upload a document, redeploy the backend and download it again.
-5. Generate a document and answer one interview question.
-6. Sign in as admin and open the usage page.
+4. Open `/security` to test password change (revoking prior sessions) and JSON data export.
+5. Upload a document, redeploy the backend and download it again.
+6. Generate a document and answer one interview question.
+7. Sign in as admin and open the usage page.

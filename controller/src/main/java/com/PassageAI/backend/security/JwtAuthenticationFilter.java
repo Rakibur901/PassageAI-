@@ -1,12 +1,18 @@
 package com.PassageAI.backend.security;
 
+import com.PassageAI.backend.entity.User;
+import com.PassageAI.backend.repository.UserRepository;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -21,9 +27,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    @Autowired
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
+    }
+
+    /** Convenience constructor for unit tests that only exercise token parsing. */
+    JwtAuthenticationFilter(JwtService jwtService) {
+        this(jwtService, null);
     }
 
     @Override
@@ -39,7 +53,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authorization.substring(BEARER_PREFIX.length()).trim();
 
         try {
-            UserPrincipal principal = jwtService.parseToken(token);
+            JwtService.ParsedToken parsed = jwtService.parseTokenWithMeta(token);
+            UserPrincipal principal = parsed.principal();
+
+            if (!isTokenStillValid(principal, parsed.issuedAt())) {
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
@@ -54,5 +76,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isTokenStillValid(UserPrincipal principal, Instant issuedAt) {
+        if (userRepository == null) {
+            return true;
+        }
+        Optional<User> maybeUser = userRepository.findById(principal.id());
+        if (maybeUser.isEmpty()) {
+            return false;
+        }
+        Instant passwordChangedAt = maybeUser.get().getPasswordChangedAt();
+        if (passwordChangedAt == null) {
+            return true;
+        }
+        // JWT iat is stored with whole-second precision.
+        return !issuedAt.truncatedTo(ChronoUnit.SECONDS)
+                .isBefore(passwordChangedAt.truncatedTo(ChronoUnit.SECONDS));
     }
 }

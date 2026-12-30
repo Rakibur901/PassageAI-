@@ -43,6 +43,9 @@ public class JwtService {
                 .compact();
     }
 
+    public record ParsedToken(UserPrincipal principal, Instant issuedAt) {
+    }
+
     /**
      * Verifies the signature and expiry, then maps the claims to the principal.
      *
@@ -50,6 +53,11 @@ public class JwtService {
      * @throws IllegalArgumentException if a claim has an unexpected value
      */
     public UserPrincipal parseToken(String token) {
+        return parseTokenWithMeta(token).principal();
+    }
+
+    /** Verifies the signature and expiry, returning both principal and issued-at time. */
+    public ParsedToken parseTokenWithMeta(String token) {
         Claims claims = parse(token).getPayload();
         UUID userId = UUID.fromString(claims.getSubject());
 
@@ -59,7 +67,9 @@ public class JwtService {
             throw new MalformedJwtException("Token is missing the role claim");
         }
 
-        return new UserPrincipal(userId, email, Role.valueOf(role));
+        Date issuedAtDate = claims.getIssuedAt();
+        Instant issuedAt = issuedAtDate == null ? Instant.EPOCH : issuedAtDate.toInstant();
+        return new ParsedToken(new UserPrincipal(userId, email, Role.valueOf(role)), issuedAt);
     }
 
     private Jws<Claims> parse(String token) {

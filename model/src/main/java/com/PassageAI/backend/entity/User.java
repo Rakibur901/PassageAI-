@@ -39,6 +39,9 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
     protected User() {
         // Required by JPA.
     }
@@ -61,7 +64,16 @@ public class User {
     }
 
     public void updatePasswordHash(String passwordHash) {
+        updatePasswordHash(passwordHash, Instant.now());
+    }
+
+    public void updatePasswordHash(String passwordHash, Instant changedAt) {
         this.passwordHash = passwordHash;
+        this.passwordChangedAt = changedAt;
+    }
+
+    public Instant getPasswordChangedAt() {
+        return passwordChangedAt;
     }
 
     public UUID getId() {
