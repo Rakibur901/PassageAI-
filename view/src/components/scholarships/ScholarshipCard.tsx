@@ -3,6 +3,7 @@ import {
   BookmarkSimpleIcon,
   CalendarBlankIcon,
   MapPinIcon,
+  SparkleIcon,
 } from '@phosphor-icons/react'
 
 import { Badge } from '@/components/ui/badge'
@@ -15,12 +16,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import type { FitResult } from '@/lib/fit-score'
 import { formatDate, formatMoney } from '@/lib/format'
 import { fundingTypeLabel } from '@/lib/profile-options'
 import type { Scholarship } from '@/types/scholarship'
 
 interface ScholarshipCardProps {
   scholarship: Scholarship
+  fit?: FitResult | null
   isSelected: boolean
   compareDisabled: boolean
   isShortlisted: boolean
@@ -45,6 +48,7 @@ function deadlineHint(scholarship: Scholarship): string | null {
 
 export function ScholarshipCard({
   scholarship,
+  fit,
   isSelected,
   compareDisabled,
   isShortlisted,
@@ -71,6 +75,20 @@ export function ScholarshipCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {fit ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone={fit.tone}>
+              <SparkleIcon weight="fill" className="size-3" />
+              {fit.label}
+            </Badge>
+            {fit.reasons.slice(0, 2).map((reason) => (
+              <span key={reason} className="caption-5 text-muted-foreground">
+                · {reason}
+              </span>
+            ))}
+          </div>
+        ) : null}
+
         <p className="caption-2 text-muted-foreground flex items-center gap-1.5">
           <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
           {scholarship.country}

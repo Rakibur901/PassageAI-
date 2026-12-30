@@ -9,6 +9,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { getMyProfile } from '@/api/applicants'
 import { getApiErrorMessage } from '@/api/errors'
 import { useAuth } from '@/hooks/useAuth'
 import {
@@ -33,6 +34,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { computeScholarshipFit } from '@/lib/fit-score'
 import { formatDate, formatMoney } from '@/lib/format'
 import {
   DEGREE_LEVEL_OPTIONS,
@@ -41,7 +43,7 @@ import {
   fundingTypeLabel,
 } from '@/lib/profile-options'
 import type { FundingType } from '@/lib/profile-options'
-import type { DegreeLevel } from '@/types/applicant'
+import type { ApplicantProfile, DegreeLevel } from '@/types/applicant'
 import type { PageResponse } from '@/types/search'
 import type {
   Scholarship,
@@ -120,6 +122,7 @@ export function ScholarshipPage() {
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareRows, setCompareRows] = useState<Scholarship[] | null>(null)
   const [compareError, setCompareError] = useState<string | null>(null)
+  const [profile, setProfile] = useState<ApplicantProfile | null>(null)
 
   useEffect(() => {
     let active = true
@@ -144,6 +147,18 @@ export function ScholarshipPage() {
         .catch(() => {
           // The shortlist stays empty until the API or profile is ready.
         })
+
+      getMyProfile()
+        .then((loaded) => {
+          if (active) {
+            setProfile(loaded)
+          }
+        })
+        .catch(() => {
+          // Fit badges stay hidden until a profile is saved.
+        })
+    } else {
+      setProfile(null)
     }
 
     return () => {
@@ -581,6 +596,7 @@ export function ScholarshipPage() {
                 <ScholarshipCard
                   key={scholarship.id}
                   scholarship={scholarship}
+                  fit={computeScholarshipFit(profile, scholarship)}
                   isSelected={compareIds.includes(scholarship.id)}
                   compareDisabled={
                     compareLimitReached &&

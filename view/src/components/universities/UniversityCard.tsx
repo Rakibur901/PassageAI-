@@ -2,6 +2,7 @@ import {
   ArrowRightIcon,
   BookmarkSimpleIcon,
   MapPinIcon,
+  SparkleIcon,
 } from '@phosphor-icons/react'
 
 import { Badge } from '@/components/ui/badge'
@@ -14,11 +15,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import type { FitResult } from '@/lib/fit-score'
 import { formatMoney } from '@/lib/format'
 import type { UniversitySummary } from '@/types/university'
 
 interface UniversityCardProps {
   university: UniversitySummary
+  fit?: FitResult | null
   isSelected: boolean
   compareDisabled: boolean
   isShortlisted: boolean
@@ -29,6 +32,7 @@ interface UniversityCardProps {
 
 export function UniversityCard({
   university,
+  fit,
   isSelected,
   compareDisabled,
   isShortlisted,
@@ -54,6 +58,25 @@ export function UniversityCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {fit ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone={fit.tone}>
+              <SparkleIcon weight="fill" className="size-3" />
+              {fit.label}
+            </Badge>
+            {fit.reasons.slice(0, 2).map((reason) => (
+              <span
+                key={reason}
+                className="caption-5 text-muted-foreground"
+              >
+                · {reason}
+              </span>
+            ))}
+          </div>
+        ) : university.minTuitionPerYear === 0 ? (
+          <Badge tone="success">Tuition-free option</Badge>
+        ) : null}
+
         <p className="body-6 text-muted-foreground line-clamp-2">
           {university.description ?? 'No description has been added yet.'}
         </p>

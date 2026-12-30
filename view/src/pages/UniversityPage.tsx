@@ -8,6 +8,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { getMyProfile } from '@/api/applicants'
 import { getApiErrorMessage } from '@/api/errors'
 import { useAuth } from '@/hooks/useAuth'
 import {
@@ -36,12 +37,13 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { UniversityCard } from '@/components/universities/UniversityCard'
 import { UniversityCompareTable } from '@/components/universities/UniversityCompareTable'
+import { computeUniversityFit } from '@/lib/fit-score'
 import { formatDate, formatMoney } from '@/lib/format'
 import {
   DEGREE_LEVEL_OPTIONS,
   degreeLevelLabel,
 } from '@/lib/profile-options'
-import type { DegreeLevel } from '@/types/applicant'
+import type { ApplicantProfile, DegreeLevel } from '@/types/applicant'
 import type { PageResponse } from '@/types/search'
 import type {
   UniversityDetail,
@@ -53,7 +55,20 @@ import type {
 const PAGE_SIZE = 12
 const MAX_COMPARE = 4
 
-const CURRENCY_OPTIONS = ['USD', 'GBP', 'CAD', 'EUR', 'AUD'] as const
+const CURRENCY_OPTIONS = [
+  'USD',
+  'GBP',
+  'CAD',
+  'EUR',
+  'AUD',
+  'CHF',
+  'SEK',
+  'SGD',
+  'JPY',
+  'KRW',
+  'MYR',
+  'NZD',
+] as const
 
 interface AppliedFilters {
   q?: string
@@ -180,6 +195,7 @@ export function UniversityPage() {
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareRows, setCompareRows] = useState<UniversityDetail[] | null>(null)
   const [compareError, setCompareError] = useState<string | null>(null)
+  const [profile, setProfile] = useState<ApplicantProfile | null>(null)
 
   useEffect(() => {
     let active = true
@@ -204,6 +220,18 @@ export function UniversityPage() {
         .catch(() => {
           // The shortlist stays empty until the API or profile is ready.
         })
+
+      getMyProfile()
+        .then((loaded) => {
+          if (active) {
+            setProfile(loaded)
+          }
+        })
+        .catch(() => {
+          // Fit badges stay hidden until a profile is saved.
+        })
+    } else {
+      setProfile(null)
     }
 
     return () => {
@@ -685,6 +713,7 @@ export function UniversityPage() {
                 <UniversityCard
                   key={university.id}
                   university={university}
+                  fit={computeUniversityFit(profile, university)}
                   isSelected={compareIds.includes(university.id)}
                   compareDisabled={
                     compareLimitReached && !compareIds.includes(university.id)
