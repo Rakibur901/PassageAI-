@@ -81,6 +81,12 @@ public class EmailService {
         send(recipientEmail, subject, textBody, htmlBody);
     }
 
+    /** Sends a weekly deadline digest email (upcoming tasks & closing scholarships). */
+    public void sendDeadlineDigest(String recipientEmail, String subject,
+                                   String textBody, String htmlBody) {
+        send(recipientEmail, subject, textBody, htmlBody);
+    }
+
     public boolean isConfigured() {
         return !apiKey.isBlank();
     }

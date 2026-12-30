@@ -35,4 +35,22 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             order by t.dueDate asc, t.title asc
             """)
     List<Task> findUnfinishedDueBy(@Param("dueBy") LocalDate dueBy);
+
+    /**
+     * Unfinished tasks of open applications for a single applicant due on or before {@code dueBy}.
+     */
+    @Query("""
+            select t from Task t
+            join fetch t.application a
+            join fetch a.university
+            join fetch a.profile p
+            where p.user.id = :userId
+              and t.status <> com.PassageAI.backend.entity.TaskStatus.DONE
+              and t.dueDate <= :dueBy
+              and a.status not in (
+                  com.PassageAI.backend.entity.ApplicationStatus.COMPLETED,
+                  com.PassageAI.backend.entity.ApplicationStatus.REJECTED)
+            order by t.dueDate asc, t.title asc
+            """)
+    List<Task> findUpcomingByUserId(@Param("userId") UUID userId, @Param("dueBy") LocalDate dueBy);
 }

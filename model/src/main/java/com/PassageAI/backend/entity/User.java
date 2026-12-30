@@ -42,6 +42,12 @@ public class User {
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
 
+    @Column(name = "weekly_digest_enabled", nullable = false)
+    private boolean weeklyDigestEnabled;
+
+    @Column(name = "last_digest_sent_at")
+    private Instant lastDigestSentAt;
+
     protected User() {
         // Required by JPA.
     }
@@ -74,6 +80,22 @@ public class User {
 
     public Instant getPasswordChangedAt() {
         return passwordChangedAt;
+    }
+
+    public boolean isWeeklyDigestEnabled() {
+        return weeklyDigestEnabled;
+    }
+
+    public void setWeeklyDigestEnabled(boolean weeklyDigestEnabled) {
+        this.weeklyDigestEnabled = weeklyDigestEnabled;
+    }
+
+    public Instant getLastDigestSentAt() {
+        return lastDigestSentAt;
+    }
+
+    public void recordDigestSent(Instant sentAt) {
+        this.lastDigestSentAt = sentAt;
     }
 
     public UUID getId() {

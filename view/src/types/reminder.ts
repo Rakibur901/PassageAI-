@@ -16,3 +16,17 @@ export interface ReminderRecord {
   sentAt: string | null
   createdAt: string
 }
+
+export interface DigestPreference {
+  enabled: boolean
+  lastSentAt: string | null
+  emailConfigured: boolean
+}
+
+export interface DigestSendResult {
+  taskCount: number
+  scholarshipCount: number
+  sentAt: string
+  emailConfigured: boolean
+  message: string
+}

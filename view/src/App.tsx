@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
+import { BackendWakeBanner } from '@/components/layout/BackendWakeBanner'
 import { PageErrorBoundary } from '@/components/layout/PageErrorBoundary'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { LandingPage } from '@/pages/LandingPage'
@@ -230,6 +231,7 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      <BackendWakeBanner />
     </PageErrorBoundary>
   )
 }

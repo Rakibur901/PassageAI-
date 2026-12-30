@@ -6,6 +6,7 @@ import {
   GraduationCapIcon,
   ListChecksIcon,
   PiggyBankIcon,
+  PrinterIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
@@ -27,6 +28,7 @@ import {
 import { EmptyState } from '@/components/ui/empty-state'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/hooks/useAuth'
 import type { ReadinessReport } from '@/types/readiness'
 
 /**
@@ -90,10 +92,34 @@ function ReadinessLoading() {
   )
 }
 
-function ReportView({ report }: { report: ReadinessReport }) {
+function ReportView({
+  report,
+  userEmail,
+}: {
+  report: ReadinessReport
+  userEmail?: string
+}) {
+  const generatedLabel = new Date().toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+
   return (
     <div className="space-y-8">
-      <Card>
+      <div className="hidden border-b border-slate-300 pb-4 print:block">
+        <p className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">
+          Passage AI · Application Readiness Report
+        </p>
+        <p className="mt-1 text-2xl font-bold text-slate-900">
+          Readiness score: {report.score} / 100
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          {userEmail ? `Prepared for ${userEmail} · ` : ''}Generated {generatedLabel}
+        </p>
+      </div>
+
+      <Card className="print-avoid-break">
         <CardContent className="space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -210,7 +236,7 @@ function ReportView({ report }: { report: ReadinessReport }) {
                 ))}
               </ul>
 
-              <div className="flex flex-wrap gap-2 border-t border-border/70 pt-6">
+              <div className="flex flex-wrap gap-2 border-t border-border/70 pt-6 print:hidden">
                 <Button asChild variant="outline">
                   <Link to="/profile">Update profile</Link>
                 </Button>
@@ -230,6 +256,7 @@ function ReportView({ report }: { report: ReadinessReport }) {
 }
 
 export function ReadinessPage() {
+  const { user } = useAuth()
   const [report, setReport] = useState<ReadinessReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -280,15 +307,27 @@ export function ReadinessPage() {
       <AppHeader />
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        <header className="max-w-[700px] space-y-2">
-          <p className="caption-3 text-brand-600">Readiness assessment</p>
-          <h1 className="heading-4 text-balance">
-            See how ready your application is
-          </h1>
-          <p className="body-3 text-muted-foreground">
-            One score from your profile, documents, language tests and funds,
-            with the steps that still need attention.
-          </p>
+        <header className="flex flex-wrap items-end justify-between gap-4 print:hidden">
+          <div className="max-w-[700px] space-y-2">
+            <p className="caption-3 text-brand-600">Readiness assessment</p>
+            <h1 className="heading-4 text-balance">
+              See how ready your application is
+            </h1>
+            <p className="body-3 text-muted-foreground">
+              One score from your profile, documents, language tests and funds,
+              with the steps that still need attention.
+            </p>
+          </div>
+          {!loading && !error && !notFound && report ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon className="size-4" aria-hidden />
+              Download PDF report
+            </Button>
+          ) : null}
         </header>
 
         {loading ? <ReadinessLoading /> : null}
@@ -319,7 +358,7 @@ export function ReadinessPage() {
         ) : null}
 
         {!loading && !error && !notFound && report ? (
-          <ReportView report={report} />
+          <ReportView report={report} userEmail={user?.email} />
         ) : null}
       </section>
     </main>

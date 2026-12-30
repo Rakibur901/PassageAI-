@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '@/api/errors'
 import { dismissReminder, listReminders } from '@/api/reminders'
 import { AppHeader } from '@/components/layout/AppHeader'
+import { WeeklyDigestCard } from '@/components/reminders/WeeklyDigestCard'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -130,6 +131,8 @@ export function ReminderPage() {
             when the day arrives. Dismiss one once you have handled it.
           </p>
         </header>
+
+        <WeeklyDigestCard />
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">

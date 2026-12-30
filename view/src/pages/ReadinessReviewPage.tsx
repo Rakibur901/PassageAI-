@@ -1,5 +1,6 @@
 import {
   CheckCircleIcon,
+  PrinterIcon,
   WarningCircleIcon,
   XCircleIcon,
 } from '@phosphor-icons/react'
@@ -89,7 +90,7 @@ function ReviewRow({ item }: { item: ReviewItem }) {
   const Icon = outcome.icon
 
   return (
-    <li className="bg-card flex flex-wrap items-start gap-3 rounded-xl border border-border/80 p-4">
+    <li className="bg-card print-avoid-break flex flex-wrap items-start gap-3 rounded-xl border border-border/80 p-4">
       <Icon
         className={cn('mt-0.5 size-5 shrink-0', outcome.iconClass)}
         weight="fill"
@@ -100,7 +101,7 @@ function ReviewRow({ item }: { item: ReviewItem }) {
         <p className="caption-2 text-muted-foreground">{item.detail}</p>
       </div>
       {item.outcome === 'PASS' ? null : (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="sm" className="print:hidden">
           <Link to={area.to}>{area.action}</Link>
         </Button>
       )}
@@ -165,7 +166,19 @@ function ReviewPanel({ applicationId }: { applicationId: string }) {
 
   return (
     <>
-      <Card>
+      <div className="hidden border-b border-slate-300 pb-4 print:block">
+        <p className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">
+          Passage AI · Final Application Review
+        </p>
+        <p className="mt-1 text-2xl font-bold text-slate-900">
+          {review.universityName} — {review.programName}
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          Verdict: {verdict.label} · Readiness score: {review.readinessScore}/100
+        </p>
+      </div>
+
+      <Card className="print-avoid-break">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
@@ -217,15 +230,25 @@ export function ReadinessReviewPage() {
       <AppHeader />
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        <header className="max-w-[700px] space-y-2">
-          <p className="caption-3 text-brand-600">Final review</p>
-          <h1 className="heading-4 text-balance">
-            Check an application before you submit it
-          </h1>
-          <p className="body-3 text-muted-foreground">
-            Your profile, documents, funds, visa risk and tasks in one list.
-            Blockers must be fixed first. Warnings are worth a look.
-          </p>
+        <header className="flex flex-wrap items-end justify-between gap-4 print:hidden">
+          <div className="max-w-[700px] space-y-2">
+            <p className="caption-3 text-brand-600">Final review</p>
+            <h1 className="heading-4 text-balance">
+              Check an application before you submit it
+            </h1>
+            <p className="body-3 text-muted-foreground">
+              Your profile, documents, funds, visa risk and tasks in one list.
+              Blockers must be fixed first. Warnings are worth a look.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => window.print()}
+          >
+            <PrinterIcon className="size-4" aria-hidden />
+            Print / Save PDF
+          </Button>
         </header>
 
         <ApplicationWorkspace emptyDescription="The final review checks one application at a time. Create an application first.">
