@@ -1,4 +1,9 @@
-import { CircleNotchIcon, UserCircleIcon } from '@phosphor-icons/react'
+import {
+  CaretUpIcon,
+  CircleNotchIcon,
+  PencilSimpleIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { saveMyProfile } from '@/api/applicants'
@@ -50,6 +55,8 @@ export function PersonalInfoForm({ profile, onSaved }: PersonalInfoFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Start expanded when creating a new profile; collapse to a summary once saved.
+  const [isExpanded, setIsExpanded] = useState(() => profile === null)
 
   // Let the confirmation fade out on its own so it never goes stale while the
   // user works in another section.
@@ -100,6 +107,7 @@ export function PersonalInfoForm({ profile, onSaved }: PersonalInfoFormProps) {
       setValues(toFormValues(updated))
       onSaved(updated)
       setSaved(true)
+      setIsExpanded(false)
     } catch (submitError) {
       setFieldErrors(getApiFieldErrors(submitError))
       setError(getApiErrorMessage(submitError, 'Unable to save your profile.'))
@@ -108,27 +116,139 @@ export function PersonalInfoForm({ profile, onSaved }: PersonalInfoFormProps) {
     }
   }
 
+  function handleCancel() {
+    setValues(toFormValues(profile))
+    setFieldErrors({})
+    setError(null)
+    setIsExpanded(false)
+  }
+
+  const degreeLabel = profile?.targetDegreeLevel
+    ? DEGREE_LEVEL_OPTIONS.find((opt) => opt.value === profile.targetDegreeLevel)
+        ?.label ?? profile.targetDegreeLevel
+    : null
+  const goalSummary = [
+    degreeLabel && profile?.targetField
+      ? `${degreeLabel} in ${profile.targetField}`
+      : degreeLabel ?? profile?.targetField ?? null,
+    profile?.targetCountry ?? null,
+    profile?.intendedIntake ?? null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const budgetSummary =
+    profile?.yearlyBudget != null
+      ? `${profile.yearlyBudget.toLocaleString()} ${profile.budgetCurrency ?? ''}`.trim()
+      : null
+
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start gap-3">
-          <span className="bg-brand-50 text-brand-600 flex size-10 shrink-0 items-center justify-center rounded-xl">
-            <UserCircleIcon weight="duotone" className="size-6" />
-          </span>
-          <div className="space-y-1">
-            <CardTitle>Personal information</CardTitle>
-            <CardDescription>
-              Only your full name is required. Everything else improves what
-              the app can recommend later.
-            </CardDescription>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="bg-brand-50 text-brand-600 flex size-10 shrink-0 items-center justify-center rounded-xl">
+              <UserCircleIcon weight="duotone" className="size-6" />
+            </span>
+            <div className="space-y-1">
+              <CardTitle>Personal information</CardTitle>
+              <CardDescription>
+                {isExpanded || !profile
+                  ? 'Only your full name is required. Everything else improves what the app can recommend later.'
+                  : `${profile.fullName}${goalSummary ? ` — ${goalSummary}` : ''}`}
+              </CardDescription>
+            </div>
           </div>
+
+          {profile ? (
+            isExpanded ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleCancel}
+              >
+                <CaretUpIcon className="size-4" aria-hidden />
+                Collapse
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setValues(toFormValues(profile))
+                  setSaved(false)
+                  setError(null)
+                  setFieldErrors({})
+                  setIsExpanded(true)
+                }}
+              >
+                <PencilSimpleIcon className="size-4" aria-hidden />
+                Edit
+              </Button>
+            )
+          ) : null}
         </div>
       </CardHeader>
 
-      <CardContent>
-        <form className="space-y-6" onSubmit={handleSubmit} noValidate>
-          {error ? <Alert variant="destructive">{error}</Alert> : null}
+      {!isExpanded && profile ? (
+        <CardContent className="space-y-4">
           {saved ? <Alert variant="success">Profile saved.</Alert> : null}
+
+          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <dt className="caption-4 text-muted-foreground">Full name</dt>
+              <dd className="body-5 mt-0.5">{profile.fullName}</dd>
+            </div>
+            {profile.nationality || profile.countryOfResidence ? (
+              <div>
+                <dt className="caption-4 text-muted-foreground">Origin</dt>
+                <dd className="body-5 mt-0.5">
+                  {[profile.nationality, profile.countryOfResidence]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </dd>
+              </div>
+            ) : null}
+            {profile.phone ? (
+              <div>
+                <dt className="caption-4 text-muted-foreground">Phone</dt>
+                <dd className="body-5 mt-0.5 tabular-nums">{profile.phone}</dd>
+              </div>
+            ) : null}
+            {profile.targetCountry ? (
+              <div>
+                <dt className="caption-4 text-muted-foreground">Target country</dt>
+                <dd className="body-5 mt-0.5">{profile.targetCountry}</dd>
+              </div>
+            ) : null}
+            {degreeLabel || profile.targetField ? (
+              <div>
+                <dt className="caption-4 text-muted-foreground">Study goal</dt>
+                <dd className="body-5 mt-0.5">
+                  {[degreeLabel, profile.targetField].filter(Boolean).join(' · ')}
+                </dd>
+              </div>
+            ) : null}
+            {profile.intendedIntake || budgetSummary ? (
+              <div>
+                <dt className="caption-4 text-muted-foreground">
+                  Intake &amp; budget
+                </dt>
+                <dd className="body-5 mt-0.5 tabular-nums">
+                  {[profile.intendedIntake, budgetSummary]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <form className="space-y-6" onSubmit={handleSubmit} noValidate>
+            {error ? <Alert variant="destructive">{error}</Alert> : null}
+            {saved ? <Alert variant="success">Profile saved.</Alert> : null}
 
           <div className="grid gap-5 sm:grid-cols-2">
             <FormField id="fullName" label="Full name" error={fieldErrors.fullName}>
@@ -261,7 +381,17 @@ export function PersonalInfoForm({ profile, onSaved }: PersonalInfoFormProps) {
 
           <div className="hairline" />
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            {profile ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={handleCancel}
+              >
+                Cancel
+              </Button>
+            ) : null}
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
@@ -275,6 +405,7 @@ export function PersonalInfoForm({ profile, onSaved }: PersonalInfoFormProps) {
           </div>
         </form>
       </CardContent>
+      )}
     </Card>
   )
 }
