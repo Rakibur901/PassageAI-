@@ -6,6 +6,7 @@ import '@fontsource-variable/manrope'
 
 import App from './App.tsx'
 import { AuthProvider } from '@/context/AuthContext'
+import { I18nProvider } from '@/context/i18n-context'
 import './index.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -19,9 +20,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </I18nProvider>
     </BrowserRouter>
   </StrictMode>,
 )

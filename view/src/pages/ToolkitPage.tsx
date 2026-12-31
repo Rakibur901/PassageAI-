@@ -20,6 +20,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { useI18n } from '@/context/i18n-context'
 import {
   ENGLISH_CONCORDANCE,
   FALLBACK_USD_RATES,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/converters'
 
 function GpaConverterCard() {
+  const { t } = useI18n()
   const [scale, setScale] = useState<GradeScale>('GPA_4')
   const [value, setValue] = useState('3.75')
   const [passPercent, setPassPercent] = useState('40')
@@ -50,7 +52,7 @@ function GpaConverterCard() {
             <GraduationCapIcon weight="duotone" className="size-6" aria-hidden />
           </span>
           <div>
-            <CardTitle>GPA &amp; German Grade Converter</CardTitle>
+            <CardTitle>{t('toolkit.gpaTitle')}</CardTitle>
             <CardDescription>
               Convert between 4.0 CGPA, 5.0 scale, percentage, UK Honours, and
               the German Bavarian scale (1.0–4.0).
@@ -146,6 +148,7 @@ function GpaConverterCard() {
 }
 
 function EnglishConverterCard() {
+  const { t } = useI18n()
   const [exam, setExam] = useState<EnglishExam>('IELTS')
   const [score, setScore] = useState('7.0')
 
@@ -163,7 +166,7 @@ function EnglishConverterCard() {
             <TranslateIcon weight="duotone" className="size-6" aria-hidden />
           </span>
           <div>
-            <CardTitle>English Test Equivalency Converter</CardTitle>
+            <CardTitle>{t('toolkit.englishTitle')}</CardTitle>
             <CardDescription>
               Quick reference comparing IELTS, TOEFL iBT, PTE Academic, and
               Duolingo English Test bands.
@@ -273,6 +276,7 @@ function EnglishConverterCard() {
 }
 
 function CurrencyConverterCard() {
+  const { t } = useI18n()
   const [amount, setAmount] = useState('1000')
   const [from, setFrom] = useState('USD')
   const [to, setTo] = useState('BDT')
@@ -324,7 +328,7 @@ function CurrencyConverterCard() {
               />
             </span>
             <div>
-              <CardTitle>Tuition &amp; Budget Currency Converter</CardTitle>
+              <CardTitle>{t('toolkit.currencyTitle')}</CardTitle>
               <CardDescription>
                 Compare tuition, scholarships, and living costs using free
                 European Central Bank rates via Frankfurter.
@@ -416,6 +420,8 @@ function CurrencyConverterCard() {
 }
 
 export function ToolkitPage() {
+  const { t } = useI18n()
+
   return (
     <main className="bg-background min-h-svh">
       <AppHeader />
@@ -425,15 +431,14 @@ export function ToolkitPage() {
           <div className="flex items-center gap-2">
             <Badge tone="brand">
               <CalculatorIcon weight="duotone" className="size-3.5" aria-hidden />
-              Free Student Toolkit
+              {t('toolkit.badge')}
             </Badge>
           </div>
           <h1 className="heading-4 text-balance">
-            Quick calculators for study-abroad planning
+            {t('toolkit.title')}
           </h1>
           <p className="body-3 text-muted-foreground">
-            Convert grades, compare English test scores, and estimate tuition in
-            your home currency — no account needed.
+            {t('toolkit.subtitle')}
           </p>
         </header>
 

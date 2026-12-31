@@ -3,19 +3,26 @@ import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { useI18n, type TranslationKey } from '@/context/i18n-context'
 import { useAuth } from '@/hooks/useAuth'
 
-const navLinks = [
-  { to: '/universities', label: 'Universities', isRoute: true },
-  { to: '/scholarships', label: 'Scholarships', isRoute: true },
-  { to: '/tools', label: 'Toolkit', isRoute: true },
-  { to: '/careers', label: 'Careers', isRoute: true },
-  { to: '#features', label: 'Features', isRoute: false },
-] as const
+const navLinks: ReadonlyArray<{
+  to: string
+  labelKey: TranslationKey
+  isRoute: boolean
+}> = [
+  { to: '/universities', labelKey: 'nav.universities', isRoute: true },
+  { to: '/scholarships', labelKey: 'nav.scholarships', isRoute: true },
+  { to: '/tools', labelKey: 'nav.toolkit', isRoute: true },
+  { to: '/careers', labelKey: 'nav.careers', isRoute: true },
+  { to: '#features', labelKey: 'nav.features', isRoute: false },
+]
 
 export function SiteHeader() {
   const { isAuthenticated } = useAuth()
+  const { t } = useI18n()
 
   return (
     <div className="sticky top-3 z-40 px-4">
@@ -30,7 +37,7 @@ export function SiteHeader() {
                 to={item.to}
                 className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200"
               >
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             ) : (
               <a
@@ -38,18 +45,19 @@ export function SiteHeader() {
                 href={item.to}
                 className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200"
               >
-                {item.label}
+                {t(item.labelKey)}
               </a>
             ),
           )}
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <LanguageToggle />
           <ThemeToggle />
           {isAuthenticated ? (
             <Button asChild size="sm">
               <Link to="/dashboard">
-                Dashboard
+                {t('nav.dashboard')}
                 <ArrowRightIcon className="size-4" />
               </Link>
             </Button>
@@ -61,11 +69,11 @@ export function SiteHeader() {
                 asChild
                 className="hidden sm:inline-flex"
               >
-                <Link to="/login">Log in</Link>
+                <Link to="/login">{t('nav.login')}</Link>
               </Button>
               <Button asChild size="sm">
                 <Link to="/register">
-                  Get started
+                  {t('nav.getStarted')}
                   <ArrowRightIcon className="size-4" />
                 </Link>
               </Button>

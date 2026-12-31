@@ -13,23 +13,26 @@ import { Logo } from '@/components/brand/logo'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { openCommandPalette } from '@/components/layout/CommandPalette'
 import { Button } from '@/components/ui/button'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { useI18n, type TranslationKey } from '@/context/i18n-context'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
-const applicantCoreNavItems = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/tracking', label: 'Applications' },
-  { to: '/documents', label: 'Documents' },
-  { to: '/universities', label: 'Universities' },
-  { to: '/scholarships', label: 'Scholarships' },
+const applicantCoreNavItems: Array<{ to: string; labelKey: TranslationKey }> = [
+  { to: '/dashboard', labelKey: 'nav.dashboard' },
+  { to: '/tracking', labelKey: 'nav.applications' },
+  { to: '/documents', labelKey: 'nav.documents' },
+  { to: '/universities', labelKey: 'nav.universities' },
+  { to: '/scholarships', labelKey: 'nav.scholarships' },
 ]
 
-const adminCoreNavItems = [
-  { to: '/universities', label: 'Universities' },
-  { to: '/scholarships', label: 'Scholarships' },
-  { to: '/careers', label: 'Careers' },
-  { to: '/hospitals', label: 'Hospitals' },
+const adminCoreNavItems: Array<{ to: string; labelKey: TranslationKey }> = [
+  { to: '/universities', labelKey: 'nav.universities' },
+  { to: '/scholarships', labelKey: 'nav.scholarships' },
+  { to: '/tools', labelKey: 'nav.toolkit' },
+  { to: '/careers', labelKey: 'nav.careers' },
+  { to: '/hospitals', labelKey: 'nav.hospitals' },
 ]
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
@@ -102,6 +105,7 @@ function ReminderBell() {
 
 export function AppHeader() {
   const { user, logout } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const coreNavItems =
@@ -140,7 +144,7 @@ export function AppHeader() {
           >
             {coreNavItems.map((item) => (
               <NavLink key={item.to} to={item.to} className={navLinkClass}>
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             ))}
           </nav>
@@ -155,7 +159,7 @@ export function AppHeader() {
               className="text-muted-foreground hidden items-center gap-1.5 sm:inline-flex"
             >
               <MagnifyingGlassIcon className="size-4" aria-hidden />
-              <span className="hidden text-xs xl:inline">Search</span>
+              <span className="hidden text-xs xl:inline">{t('nav.search')}</span>
               <kbd className="border-border bg-muted rounded border px-1.5 py-0.5 text-[10px] font-semibold">
                 Ctrl K
               </kbd>
@@ -173,10 +177,11 @@ export function AppHeader() {
                 }
               >
                 <SparkleIcon weight="fill" className="size-3.5" />
-                AI Studio
+                {t('nav.aiStudio')}
               </NavLink>
             ) : null}
 
+            <LanguageToggle />
             <ThemeToggle />
 
             {user ? (
@@ -206,16 +211,16 @@ export function AppHeader() {
                   className="max-sm:hidden"
                 >
                   <SignOutIcon className="size-4" />
-                  <span className="hidden sm:inline">Log out</span>
+                  <span className="hidden sm:inline">{t('nav.logout')}</span>
                 </Button>
               </>
             ) : (
               <>
                 <Button asChild variant="ghost" size="sm">
-                  <Link to="/login">Sign in</Link>
+                  <Link to="/login">{t('nav.signIn')}</Link>
                 </Button>
                 <Button asChild size="sm">
-                  <Link to="/register">Get started</Link>
+                  <Link to="/register">{t('nav.getStarted')}</Link>
                 </Button>
               </>
             )}
