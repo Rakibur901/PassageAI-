@@ -74,6 +74,10 @@ public class ApplicantProfile extends BaseEntity {
     @OrderBy("testDate DESC")
     private List<LanguageTest> languageTests = new ArrayList<>();
 
+    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("testDate DESC")
+    private List<StandardizedTest> standardizedTests = new ArrayList<>();
+
     protected ApplicantProfile() {
         // Required by JPA.
     }
@@ -186,6 +190,15 @@ public class ApplicantProfile extends BaseEntity {
         languageTests.remove(languageTest);
     }
 
+    public void addStandardizedTest(StandardizedTest standardizedTest) {
+        standardizedTest.attachTo(this);
+        standardizedTests.add(standardizedTest);
+    }
+
+    public void removeStandardizedTest(StandardizedTest standardizedTest) {
+        standardizedTests.remove(standardizedTest);
+    }
+
     public User getUser() {
         return user;
     }
@@ -244,5 +257,9 @@ public class ApplicantProfile extends BaseEntity {
 
     public List<LanguageTest> getLanguageTests() {
         return languageTests;
+    }
+
+    public List<StandardizedTest> getStandardizedTests() {
+        return standardizedTests;
     }
 }

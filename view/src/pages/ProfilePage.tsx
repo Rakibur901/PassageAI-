@@ -8,6 +8,7 @@ import { EducationSection } from '@/components/profile/EducationSection'
 import { LanguageTestSection } from '@/components/profile/LanguageTestSection'
 import { PersonalInfoForm } from '@/components/profile/PersonalInfoForm'
 import { ProfileCompletionCard } from '@/components/profile/ProfileCompletionCard'
+import { StandardizedTestSection } from '@/components/profile/StandardizedTestSection'
 import { WorkExperienceSection } from '@/components/profile/WorkExperienceSection'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -159,6 +160,11 @@ export function ProfilePage() {
                       onReload={reloadProfile}
                     />
                     <LanguageTestSection
+                      profile={profile}
+                      onChanged={handleSaved}
+                      onReload={reloadProfile}
+                    />
+                    <StandardizedTestSection
                       profile={profile}
                       onChanged={handleSaved}
                       onReload={reloadProfile}

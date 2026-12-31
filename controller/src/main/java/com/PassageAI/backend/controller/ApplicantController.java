@@ -4,6 +4,7 @@ import com.PassageAI.backend.dto.ApplicantProfileResponse;
 import com.PassageAI.backend.dto.EducationRequest;
 import com.PassageAI.backend.dto.LanguageTestRequest;
 import com.PassageAI.backend.dto.ReadinessReport;
+import com.PassageAI.backend.dto.StandardizedTestRequest;
 import com.PassageAI.backend.dto.UpdateProfileRequest;
 import com.PassageAI.backend.dto.WorkExperienceRequest;
 import com.PassageAI.backend.security.UserPrincipal;
@@ -125,5 +126,29 @@ public class ApplicantController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID languageTestId) {
         applicantService.deleteLanguageTest(principal.id(), languageTestId);
+    }
+
+    @PostMapping("/me/standardized-tests")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApplicantProfileResponse addStandardizedTest(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody StandardizedTestRequest request) {
+        return applicantService.addStandardizedTest(principal.id(), request);
+    }
+
+    @PutMapping("/me/standardized-tests/{standardizedTestId}")
+    public ApplicantProfileResponse updateStandardizedTest(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID standardizedTestId,
+            @Valid @RequestBody StandardizedTestRequest request) {
+        return applicantService.updateStandardizedTest(principal.id(), standardizedTestId, request);
+    }
+
+    @DeleteMapping("/me/standardized-tests/{standardizedTestId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStandardizedTest(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID standardizedTestId) {
+        applicantService.deleteStandardizedTest(principal.id(), standardizedTestId);
     }
 }

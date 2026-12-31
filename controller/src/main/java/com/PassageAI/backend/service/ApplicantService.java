@@ -3,18 +3,23 @@ package com.PassageAI.backend.service;
 import com.PassageAI.backend.dto.ApplicantProfileResponse;
 import com.PassageAI.backend.dto.EducationRequest;
 import com.PassageAI.backend.dto.LanguageTestRequest;
+import com.PassageAI.backend.dto.StandardizedTestRequest;
 import com.PassageAI.backend.dto.UpdateProfileRequest;
 import com.PassageAI.backend.dto.WorkExperienceRequest;
 import com.PassageAI.backend.entity.ApplicantProfile;
 import com.PassageAI.backend.entity.Education;
 import com.PassageAI.backend.entity.LanguageTest;
 import com.PassageAI.backend.entity.Role;
+import com.PassageAI.backend.entity.StandardizedTest;
+import com.PassageAI.backend.entity.StandardizedTestType;
 import com.PassageAI.backend.entity.User;
 import com.PassageAI.backend.entity.WorkExperience;
 import com.PassageAI.backend.exception.ApiException;
 import com.PassageAI.backend.exception.ResourceNotFoundException;
 import com.PassageAI.backend.repository.ApplicantProfileRepository;
 import com.PassageAI.backend.repository.UserRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -177,6 +182,47 @@ public class ApplicantService {
         profile.removeLanguageTest(findLanguageTest(profile, languageTestId));
     }
 
+    @Transactional
+    public ApplicantProfileResponse addStandardizedTest(UUID userId, StandardizedTestRequest request) {
+        validateStandardizedTest(request);
+        ApplicantProfile profile = findProfile(userId);
+        LocalDate expiry = resolveStandardizedExpiry(request.testDate(), request.expiryDate());
+        profile.addStandardizedTest(new StandardizedTest(
+                request.testType(),
+                request.totalScore(),
+                request.verbalScore(),
+                request.quantScore(),
+                request.writingScore(),
+                request.testDate(),
+                expiry));
+        profileRepository.flush();
+        return ApplicantProfileResponse.from(profile);
+    }
+
+    @Transactional
+    public ApplicantProfileResponse updateStandardizedTest(UUID userId, UUID standardizedTestId,
+                                                           StandardizedTestRequest request) {
+        validateStandardizedTest(request);
+        ApplicantProfile profile = findProfile(userId);
+        StandardizedTest test = findStandardizedTest(profile, standardizedTestId);
+        LocalDate expiry = resolveStandardizedExpiry(request.testDate(), request.expiryDate());
+        test.update(
+                request.testType(),
+                request.totalScore(),
+                request.verbalScore(),
+                request.quantScore(),
+                request.writingScore(),
+                request.testDate(),
+                expiry);
+        return ApplicantProfileResponse.from(profile);
+    }
+
+    @Transactional
+    public void deleteStandardizedTest(UUID userId, UUID standardizedTestId) {
+        ApplicantProfile profile = findProfile(userId);
+        profile.removeStandardizedTest(findStandardizedTest(profile, standardizedTestId));
+    }
+
     private ApplicantProfile findProfile(UUID userId) {
         return profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
@@ -212,6 +258,13 @@ public class ApplicantService {
                 .orElseThrow(() -> new ResourceNotFoundException("Language test not found"));
     }
 
+    private StandardizedTest findStandardizedTest(ApplicantProfile profile, UUID standardizedTestId) {
+        return profile.getStandardizedTests().stream()
+                .filter(test -> test.getId().equals(standardizedTestId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Standardized test not found"));
+    }
+
     private void validateEducation(EducationRequest request) {
         if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
@@ -243,6 +296,72 @@ public class ApplicantService {
         if (request.expiryDate() != null && !request.expiryDate().isAfter(request.testDate())) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Expiry date must be after the test date");
+        }
+    }
+
+    /** Official score validity is 5 years for SAT, GRE, GMAT, and ACT. */
+    static LocalDate resolveStandardizedExpiry(LocalDate testDate, LocalDate explicitExpiry) {
+        return explicitExpiry != null ? explicitExpiry : testDate.plusYears(5);
+    }
+
+    static void validateStandardizedTest(StandardizedTestRequest request) {
+        if (request.expiryDate() != null && !request.expiryDate().isAfter(request.testDate())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Expiry date must be after the test date");
+        }
+
+        StandardizedTestType type = request.testType();
+        BigDecimal total = request.totalScore();
+        BigDecimal verbal = request.verbalScore();
+        BigDecimal quant = request.quantScore();
+        BigDecimal writing = request.writingScore();
+
+        switch (type) {
+            case SAT -> {
+                requireRange(total, 400, 1600, "SAT total score must be between 400 and 1600");
+                if (verbal != null) {
+                    requireRange(verbal, 200, 800, "SAT Reading & Writing score must be between 200 and 800");
+                }
+                if (quant != null) {
+                    requireRange(quant, 200, 800, "SAT Math score must be between 200 and 800");
+                }
+                if (verbal != null && quant != null && verbal.add(quant).compareTo(total) != 0) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST,
+                            "SAT Reading & Writing + Math must equal the total score");
+                }
+            }
+            case GRE -> {
+                requireRange(total, 260, 340, "GRE total score must be between 260 and 340");
+                if (verbal != null) {
+                    requireRange(verbal, 130, 170, "GRE Verbal score must be between 130 and 170");
+                }
+                if (quant != null) {
+                    requireRange(quant, 130, 170, "GRE Quantitative score must be between 130 and 170");
+                }
+                if (verbal != null && quant != null && verbal.add(quant).compareTo(total) != 0) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST,
+                            "GRE Verbal + Quantitative must equal the total score");
+                }
+                if (writing != null) {
+                    requireRange(writing, 0, 6, "GRE Analytical Writing score must be between 0.0 and 6.0");
+                    BigDecimal twice = writing.multiply(BigDecimal.valueOf(2));
+                    if (twice.stripTrailingZeros().scale() > 0) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST,
+                                "GRE Analytical Writing score must be in 0.5 increments");
+                    }
+                }
+            }
+            case GMAT -> requireRange(total, 205, 805,
+                    "GMAT Focus Edition total score must be between 205 and 805");
+            case ACT -> requireRange(total, 1, 36,
+                    "ACT composite score must be between 1 and 36");
+        }
+    }
+
+    private static void requireRange(BigDecimal value, double min, double max, String message) {
+        if (value.compareTo(BigDecimal.valueOf(min)) < 0
+                || value.compareTo(BigDecimal.valueOf(max)) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, message);
         }
     }
 }

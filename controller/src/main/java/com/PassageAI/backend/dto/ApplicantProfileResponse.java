@@ -27,6 +27,7 @@ public record ApplicantProfileResponse(
         List<EducationResponse> educations,
         List<WorkExperienceResponse> workExperiences,
         List<LanguageTestResponse> languageTests,
+        List<StandardizedTestResponse> standardizedTests,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -53,6 +54,7 @@ public record ApplicantProfileResponse(
                 profile.getEducations().stream().map(EducationResponse::from).toList(),
                 profile.getWorkExperiences().stream().map(WorkExperienceResponse::from).toList(),
                 profile.getLanguageTests().stream().map(LanguageTestResponse::from).toList(),
+                profile.getStandardizedTests().stream().map(StandardizedTestResponse::from).toList(),
                 profile.getCreatedAt(),
                 profile.getUpdatedAt());
     }

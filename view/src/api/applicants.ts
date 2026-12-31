@@ -3,6 +3,7 @@ import type {
   ApplicantProfile,
   EducationPayload,
   LanguageTestPayload,
+  StandardizedTestPayload,
   UpdateProfilePayload,
   WorkExperiencePayload,
 } from '@/types/applicant'
@@ -92,4 +93,29 @@ export async function updateLanguageTest(
 
 export async function deleteLanguageTest(id: string): Promise<void> {
   await api.delete(`/applicants/me/language-tests/${id}`)
+}
+
+export async function addStandardizedTest(
+  payload: StandardizedTestPayload,
+): Promise<ApplicantProfile> {
+  const { data } = await api.post<ApplicantProfile>(
+    '/applicants/me/standardized-tests',
+    payload,
+  )
+  return data
+}
+
+export async function updateStandardizedTest(
+  id: string,
+  payload: StandardizedTestPayload,
+): Promise<ApplicantProfile> {
+  const { data } = await api.put<ApplicantProfile>(
+    `/applicants/me/standardized-tests/${id}`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteStandardizedTest(id: string): Promise<void> {
+  await api.delete(`/applicants/me/standardized-tests/${id}`)
 }
