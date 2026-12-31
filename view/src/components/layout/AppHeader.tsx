@@ -1,5 +1,6 @@
 import {
   BellIcon,
+  MagnifyingGlassIcon,
   SidebarSimpleIcon,
   SignOutIcon,
   SparkleIcon,
@@ -10,6 +11,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { listReminders } from '@/api/reminders'
 import { Logo } from '@/components/brand/logo'
 import { AppSidebar } from '@/components/layout/AppSidebar'
+import { openCommandPalette } from '@/components/layout/CommandPalette'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useAuth } from '@/hooks/useAuth'
@@ -144,6 +146,20 @@ export function AppHeader() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={openCommandPalette}
+              aria-label="Quick search (Ctrl+K)"
+              className="text-muted-foreground hidden items-center gap-1.5 sm:inline-flex"
+            >
+              <MagnifyingGlassIcon className="size-4" aria-hidden />
+              <span className="hidden text-xs xl:inline">Search</span>
+              <kbd className="border-border bg-muted rounded border px-1.5 py-0.5 text-[10px] font-semibold">
+                Ctrl K
+              </kbd>
+            </Button>
             {user?.role === 'APPLICANT' ? (
               <NavLink
                 to="/document-generator"

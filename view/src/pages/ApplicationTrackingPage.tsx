@@ -1,4 +1,5 @@
 import {
+  CalendarPlusIcon,
   CheckCircleIcon,
   ClockIcon,
   ListChecksIcon,
@@ -29,6 +30,7 @@ import {
   applicationStatusTone,
 } from '@/lib/application-options'
 import { formatDate } from '@/lib/format'
+import { exportTasksToIcs } from '@/lib/ics'
 import { cn } from '@/lib/utils'
 import type {
   ApplicationProgress,
@@ -376,8 +378,26 @@ export function ApplicationTrackingPage() {
                       </div>
                     ) : null}
 
-                    <div className="border-t border-border/70 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
                       <p className="title-3">{progress.tasks.length} tasks</p>
+                      {progress.tasks.some((t) => t.status !== 'DONE') ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            exportTasksToIcs(
+                              selectedSummary
+                                ? `${selectedSummary.universityName} - ${selectedSummary.programName}`
+                                : 'Application',
+                              progress.tasks,
+                            )
+                          }
+                        >
+                          <CalendarPlusIcon className="size-4" aria-hidden />
+                          Export .ics
+                        </Button>
+                      ) : null}
                     </div>
 
                     {progress.tasks.length > 0 ? (

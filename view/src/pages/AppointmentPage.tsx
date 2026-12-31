@@ -1,6 +1,7 @@
 import {
   CalendarBlankIcon,
   CalendarCheckIcon,
+  CalendarPlusIcon,
   PlusIcon,
 } from '@phosphor-icons/react'
 import { useCallback, useEffect, useState } from 'react'
@@ -24,6 +25,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
+import { exportAppointmentsToIcs } from '@/lib/ics'
 import { cn } from '@/lib/utils'
 import type { ApplicationSummary } from '@/types/application'
 import type {
@@ -357,7 +359,20 @@ export function AppointmentPage() {
               !appointmentsLoading &&
               upcoming.length > 0 ? (
                 <div className="space-y-3">
-                  <p className="title-4 text-muted-foreground">Upcoming</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="title-4 text-muted-foreground">Upcoming</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        exportAppointmentsToIcs(applicationLabel, upcoming)
+                      }
+                    >
+                      <CalendarPlusIcon className="size-4" aria-hidden />
+                      Export .ics
+                    </Button>
+                  </div>
                   {upcoming.map((appointment) => (
                     <AppointmentCard
                       key={appointment.id}

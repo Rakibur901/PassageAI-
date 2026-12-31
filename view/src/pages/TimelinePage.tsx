@@ -1,6 +1,7 @@
 import {
   ArrowClockwiseIcon,
   CalendarBlankIcon,
+  CalendarPlusIcon,
   ListChecksIcon,
   PlusIcon,
 } from '@phosphor-icons/react'
@@ -31,6 +32,7 @@ import {
   applicationStatusTone,
 } from '@/lib/application-options'
 import { formatDate } from '@/lib/format'
+import { exportTasksToIcs } from '@/lib/ics'
 import { degreeLevelLabel } from '@/lib/profile-options'
 import { cn } from '@/lib/utils'
 import type {
@@ -546,15 +548,34 @@ export function TimelinePage() {
                       <p className="title-3">
                         {detail.timeline?.tasks.length ?? 0} tasks
                       </p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isRegenerating}
-                        onClick={handleRegenerate}
-                      >
-                        <ArrowClockwiseIcon className="size-4" aria-hidden />
-                        {isRegenerating ? 'Regenerating…' : 'Regenerate timeline'}
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {detail.timeline &&
+                        detail.timeline.tasks.some((t) => t.status !== 'DONE') ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              exportTasksToIcs(
+                                `${detail.universityName} - ${detail.programName}`,
+                                detail.timeline!.tasks,
+                              )
+                            }
+                          >
+                            <CalendarPlusIcon className="size-4" aria-hidden />
+                            Export .ics
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isRegenerating}
+                          onClick={handleRegenerate}
+                        >
+                          <ArrowClockwiseIcon className="size-4" aria-hidden />
+                          {isRegenerating ? 'Regenerating…' : 'Regenerate timeline'}
+                        </Button>
+                      </div>
                     </div>
 
                     {detail.timeline && detail.timeline.tasks.length > 0 ? (
