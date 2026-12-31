@@ -160,6 +160,49 @@ class DocumentsRouterTest(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422)
 
+    def test_cv_review_mode_scores_research_and_metrics(self):
+        cv = (
+            "Education: BSc Computer Science, CGPA 3.88/4.0.\n"
+            "Research: Led distributed ML benchmark project; optimized inference latency by 42%.\n"
+            "Experience: Developed 3 production services used by 15000 students.\n"
+            "Publications: Co-authored 1 workshop paper in IEEE."
+        )
+        response = self.client.post(
+            "/ai/documents/review",
+            json={
+                "documentType": "OTHER",
+                "reviewMode": "CV",
+                "content": cv,
+                "targetProgram": "PhD Computer Science",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertGreaterEqual(body["overallScore"], 75)
+        self.assertIn("CV", body["summary"])
+
+    def test_cold_email_generates_subject_and_body(self):
+        response = self.client.post(
+            "/ai/documents/cold-email",
+            json={
+                "professorName": "Dr. Mueller",
+                "universityName": "TU Munich",
+                "programName": "PhD in Computer Science",
+                "researchTopic": "energy-efficient LLM inference",
+                "paperOrLab": "your recent SysML quantization paper",
+                "applicantName": "Rakibur Rahman",
+                "applicantSummary": "BSc CS (3.8/4.0) with 2 years building Python inference pipelines.",
+                "intendedIntake": "Fall 2027",
+                "country": "Germany",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertIn("energy-efficient LLM inference", body["subject"])
+        self.assertIn("Dr. Mueller", body["body"])
+        self.assertIn("TU Munich", body["body"])
+        self.assertIn("Rakibur Rahman", body["body"])
+
 
 if __name__ == "__main__":
     unittest.main()

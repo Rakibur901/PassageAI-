@@ -37,6 +37,29 @@ REVIEW_SYSTEM_PROMPT = (
     "Give 2-4 strengths and 3-5 concrete improvements. Do not use markdown or code fences."
 )
 
+CV_REVIEW_SYSTEM_PROMPT = (
+    "You are a strict academic CV and graduate admissions reviewer. Evaluate the "
+    "applicant's pasted CV/resume text across ATS clarity (clarityScore), "
+    "formatting & scannability (structureScore), and quantified academic/research fit "
+    "(fitScore). Return ONLY valid JSON with this exact shape: "
+    '{"overallScore": <int 0-100>, "clarityScore": <int 0-100>, '
+    '"structureScore": <int 0-100>, "fitScore": <int 0-100>, '
+    '"summary": "<1-2 concise sentences>", '
+    '"strengths": ["<specific strength>", ...], '
+    '"improvements": ["<specific actionable fix>", ...]}. '
+    "Give 2-4 strengths and 3-5 concrete improvements. Do not use markdown or code fences."
+)
+
+COLD_EMAIL_SYSTEM_PROMPT = (
+    "You are an expert graduate admissions mentor helping a student write a concise, "
+    "respectful cold email (150-210 words) to a prospective professor or lab PI. "
+    "Return ONLY valid JSON with this exact shape: "
+    '{"subject": "<crisp professional subject line>", "body": "<plain-text email body>"}. '
+    "Use ONLY the facts provided. Never invent published papers, grants, GPA, or skills "
+    "that were not given. Avoid flattery clichés; connect the student's concrete work "
+    "directly to the professor's research topic. Do not use markdown or code fences."
+)
+
 
 class Education(BaseModel):
     institution: str
@@ -65,6 +88,15 @@ class LanguageTest(BaseModel):
     expiryDate: Optional[date] = None
 
 
+class StandardizedTest(BaseModel):
+    testType: str
+    totalScore: float
+    verbalScore: Optional[float] = None
+    quantScore: Optional[float] = None
+    writingScore: Optional[float] = None
+    testDate: date
+
+
 class ProfileData(BaseModel):
     fullName: Optional[str] = None
     nationality: Optional[str] = None
@@ -76,6 +108,7 @@ class ProfileData(BaseModel):
     educations: list[Education] = Field(default_factory=list)
     workExperiences: list[WorkExperience] = Field(default_factory=list)
     languageTests: list[LanguageTest] = Field(default_factory=list)
+    standardizedTests: list[StandardizedTest] = Field(default_factory=list)
 
 
 class ApplicationInfo(BaseModel):
@@ -98,9 +131,27 @@ class DocumentGenerateResponse(BaseModel):
 
 class DocumentReviewRequest(BaseModel):
     documentType: DocumentType = "SOP"
+    reviewMode: Literal["ESSAY", "CV"] = "ESSAY"
     content: str = Field(..., min_length=40, max_length=20000)
     targetUniversity: Optional[str] = None
     targetProgram: Optional[str] = None
+
+
+class ColdEmailRequest(BaseModel):
+    professorName: str = Field(..., min_length=2, max_length=120)
+    universityName: str = Field(..., min_length=2, max_length=180)
+    programName: Optional[str] = Field(default=None, max_length=180)
+    researchTopic: str = Field(..., min_length=5, max_length=400)
+    paperOrLab: Optional[str] = Field(default=None, max_length=300)
+    applicantName: Optional[str] = Field(default=None, max_length=120)
+    applicantSummary: str = Field(..., min_length=15, max_length=1500)
+    intendedIntake: Optional[str] = Field(default=None, max_length=60)
+    country: Optional[str] = Field(default=None, max_length=80)
+
+
+class ColdEmailResponse(BaseModel):
+    subject: str
+    body: str
 
 
 class DocumentReviewResponse(BaseModel):
@@ -145,22 +196,55 @@ async def review_document(
             p for p in (_clean(request.targetProgram), _clean(request.targetUniversity)) if p
         ]
         target_line = " for ".join(target_parts) if target_parts else "an international program"
+        is_cv = request.reviewMode == "CV"
+        system_prompt = CV_REVIEW_SYSTEM_PROMPT if is_cv else REVIEW_SYSTEM_PROMPT
+        doc_label = "Academic CV / Resume" if is_cv else _document_label(request.documentType)
         user_prompt = (
-            f"Document type: {_document_label(request.documentType)}\n"
+            f"Document type: {doc_label}\n"
             f"Target: {target_line}\n"
             f"Word count: {word_count}\n"
             f"{format_essay_grounding(None)}\n\n"
             f"Draft:\n{text}"
         )
         raw = await chat_completion(
-            REVIEW_SYSTEM_PROMPT,
+            system_prompt,
             user_prompt,
             temperature=0.15,
             json_mode=True,
         )
         return _parse_review_json(raw, word_count)
 
+    if request.reviewMode == "CV":
+        return _heuristic_cv_review(request, text, word_count)
     return _heuristic_review(request, text, word_count)
+
+
+@router.post("/cold-email", response_model=ColdEmailResponse)
+async def generate_cold_email(request: ColdEmailRequest) -> ColdEmailResponse:
+    if get_settings().provider_configured:
+        lines = [
+            f"Professor: {request.professorName.strip()}",
+            f"University: {request.universityName.strip()}",
+            f"Program: {_clean(request.programName) or 'Graduate / Research program'}",
+            f"Research topic / shared interest: {request.researchTopic.strip()}",
+            f"Specific lab or paper (optional): {_clean(request.paperOrLab) or 'Not provided'}",
+            f"Target intake: {_clean(request.intendedIntake) or 'Upcoming intake'}",
+            f"Applicant name: {_clean(request.applicantName) or 'Applicant'}",
+            f"Applicant background facts: {request.applicantSummary.strip()}",
+            "",
+            format_essay_grounding(request.country),
+            "",
+            "Return JSON with subject and body only.",
+        ]
+        raw = await chat_completion(
+            COLD_EMAIL_SYSTEM_PROMPT,
+            "\n".join(lines),
+            temperature=0.35,
+            json_mode=True,
+        )
+        return _parse_cold_email_json(raw, request)
+
+    return _fallback_cold_email(request)
 
 
 def _clamp_score(value: object, default: int = 70) -> int:
@@ -306,6 +390,125 @@ def _heuristic_review(
     )
 
 
+def _heuristic_cv_review(
+    request: DocumentReviewRequest, text: str, word_count: int
+) -> DocumentReviewResponse:
+    lower = text.lower()
+    metrics_count = len(re.findall(r"\b\d+(?:\.\d+)?%?\b", text))
+    action_hits = sum(
+        1
+        for verb in (
+            "developed", "designed", "built", "led", "published", "implemented",
+            "analyzed", "optimized", "researched", "trained", "authored",
+        )
+        if verb in lower
+    )
+    section_hits = sum(
+        1
+        for sec in ("education", "experience", "research", "project", "skill", "publication")
+        if sec in lower
+    )
+    strengths: list[str] = []
+    improvements: list[str] = []
+
+    clarity = 60 + min(24, action_hits * 6) + (10 if metrics_count >= 3 else 0)
+    if action_hits >= 2:
+        strengths.append("Uses strong action verbs to describe accomplishments.")
+    else:
+        improvements.append("Start bullet points with active verbs (Designed, Published, Built, Optimized).")
+    if metrics_count >= 3:
+        strengths.append("Includes quantified metrics/numbers that strengthen credibility.")
+    else:
+        improvements.append("Quantify impact with numbers (dataset size, speedup %, GPA, team size, users).")
+
+    structure = 55 + min(30, section_hits * 7) + (10 if 250 <= word_count <= 1200 else 0)
+    if section_hits >= 3:
+        strengths.append(f"Recognizes {section_hits} standard academic CV sections.")
+    else:
+        improvements.append("Include clear headings: Education, Research/Projects, Experience, Publications, and Skills.")
+    if word_count > 1200:
+        improvements.append("Trim older or repetitive bullets so admissions committees can scan quickly.")
+
+    fit = 62
+    if _clean(request.targetProgram) and request.targetProgram.lower() in lower:
+        fit += 18
+        strengths.append(f"Shows alignment with {request.targetProgram}.")
+    if "research" in lower or "thesis" in lower or "publication" in lower:
+        fit += 14
+        strengths.append("Highlights research background valued by graduate committees.")
+    else:
+        improvements.append("Add a Research Interests or Thesis/Capstone section aligned with your target lab.")
+
+    clarity = _clamp_score(clarity)
+    structure = _clamp_score(structure)
+    fit = _clamp_score(fit)
+    overall = _clamp_score(round(clarity * 0.35 + structure * 0.3 + fit * 0.35))
+    return DocumentReviewResponse(
+        overallScore=overall,
+        clarityScore=clarity,
+        structureScore=structure,
+        fitScore=fit,
+        wordCount=word_count,
+        summary=(
+            f"Local CV rubric review ({word_count} words): "
+            + ("Strong, ATS-friendly academic CV." if overall >= 80 else "Solid base—quantify outcomes and highlight research alignment.")
+        ),
+        strengths=strengths or ["Clean starting academic CV draft."],
+        improvements=improvements or ["Check dates and reverse-chronological ordering across all sections."],
+    )
+
+
+def _parse_cold_email_json(raw: str, request: ColdEmailRequest) -> ColdEmailResponse:
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if not match:
+            raise LLMError("The AI provider returned malformed cold email JSON.", status_code=502)
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError as exc:
+            raise LLMError("The AI provider returned malformed cold email JSON.", status_code=502) from exc
+
+    subject = str(data.get("subject") or "").strip()
+    body = str(data.get("body") or "").strip()
+    if not subject or not body:
+        return _fallback_cold_email(request)
+    return ColdEmailResponse(subject=subject, body=body)
+
+
+def _fallback_cold_email(request: ColdEmailRequest) -> ColdEmailResponse:
+    prof = request.professorName.strip()
+    uni = request.universityName.strip()
+    program = _clean(request.programName) or "graduate studies"
+    intake = _clean(request.intendedIntake) or "the upcoming intake"
+    topic = request.researchTopic.strip()
+    applicant = _clean(request.applicantName) or "[Your Name]"
+    lab_line = (
+        f" I was especially interested in {_clean(request.paperOrLab)}."
+        if _clean(request.paperOrLab)
+        else ""
+    )
+
+    subject = f"Prospective {program} applicant ({intake}) — {topic[:60]}"
+    body = (
+        f"Dear Professor {prof},\n\n"
+        f"I hope you are doing well. I am preparing to apply for {program} at {uni} "
+        f"for {intake} and am writing to ask whether you expect to supervise new students "
+        f"working on {topic}.{lab_line}\n\n"
+        f"Briefly, my background includes: {request.applicantSummary.strip()}\n\n"
+        "I have attached my CV and transcript for convenience. If your group has openings "
+        "or a recommended way to align my application, I would greatly appreciate a short "
+        "reply.\n\n"
+        f"Thank you for your time and consideration.\n\nBest regards,\n{applicant}"
+    )
+    return ColdEmailResponse(subject=subject, body=body)
+
+
 # ---- provider prompt (never logged) --------------------------------------
 
 
@@ -366,6 +569,19 @@ def _build_user_prompt(request: DocumentGenerateRequest) -> str:
                 f"- {test.testType}: overall {test.overallScore:g} "
                 f"(tested {test.testDate.isoformat()})"
             )
+
+    if profile.standardizedTests:
+        lines.append("")
+        lines.append("Standardized academic tests:")
+        for test in profile.standardizedTests:
+            parts = [f"{test.testType}: total {test.totalScore:g}"]
+            if test.verbalScore is not None:
+                parts.append(f"verbal/R&W {test.verbalScore:g}")
+            if test.quantScore is not None:
+                parts.append(f"quant/math {test.quantScore:g}")
+            if test.writingScore is not None:
+                parts.append(f"AW {test.writingScore:g}")
+            lines.append("- " + ", ".join(parts) + f" (tested {test.testDate.isoformat()})")
 
     if application is not None:
         lines.append("")

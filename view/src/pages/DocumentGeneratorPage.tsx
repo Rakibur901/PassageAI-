@@ -17,6 +17,7 @@ import {
   updateGeneratedDocument,
 } from '@/api/generatedDocuments'
 import { OfficialSourcesStrip } from '@/components/common/OfficialSourcesStrip'
+import { ColdEmailAndLorCard } from '@/components/documents/ColdEmailAndLorCard'
 import { SopReviewerCard } from '@/components/documents/SopReviewerCard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
@@ -543,6 +544,12 @@ export function DocumentGeneratorPage() {
           activeDraftContent={selected ? draftContent : undefined}
           activeUniversityName={selected?.universityName ?? null}
           activeProgramName={selected?.programName ?? null}
+        />
+
+        <ColdEmailAndLorCard
+          defaultUniversity={selected?.universityName ?? selectedApplication?.universityName ?? null}
+          defaultProgram={selected?.programName ?? selectedApplication?.programName ?? null}
+          defaultIntake={selectedApplication?.targetIntake ?? null}
         />
 
         <section

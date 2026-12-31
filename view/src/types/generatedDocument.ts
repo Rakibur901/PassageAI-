@@ -31,9 +31,12 @@ export interface UpdateGeneratedDocumentInput {
   status?: GenerationStatus
 }
 
+export type ReviewMode = 'ESSAY' | 'CV'
+
 export interface ReviewDocumentInput {
   docType: GeneratedDocType
   content: string
+  reviewMode?: ReviewMode
   applicationId?: string | null
   targetUniversity?: string | null
   targetProgram?: string | null
@@ -48,4 +51,21 @@ export interface DocumentReviewResult {
   summary: string
   strengths: string[]
   improvements: string[]
+}
+
+export interface ColdEmailInput {
+  professorName: string
+  universityName: string
+  programName?: string | null
+  researchTopic: string
+  paperOrLab?: string | null
+  applicantName?: string | null
+  applicantSummary: string
+  intendedIntake?: string | null
+  country?: string | null
+}
+
+export interface ColdEmailResult {
+  subject: string
+  body: string
 }

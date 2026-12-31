@@ -1,4 +1,6 @@
 import type {
+  ColdEmailInput,
+  ColdEmailResult,
   DocumentReviewResult,
   GenerateDocumentInput,
   GeneratedDocType,
@@ -69,6 +71,16 @@ export async function reviewDocumentDraft(
 ): Promise<DocumentReviewResult> {
   const { data } = await api.post<DocumentReviewResult>(
     '/generated-documents/review',
+    input,
+  )
+  return data
+}
+
+export async function generateColdEmail(
+  input: ColdEmailInput,
+): Promise<ColdEmailResult> {
+  const { data } = await api.post<ColdEmailResult>(
+    '/generated-documents/cold-email',
     input,
   )
   return data

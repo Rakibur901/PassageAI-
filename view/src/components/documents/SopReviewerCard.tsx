@@ -24,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type {
   DocumentReviewResult,
   GeneratedDocType,
+  ReviewMode,
 } from '@/types/generatedDocument'
 
 interface SopReviewerCardProps {
@@ -56,6 +57,7 @@ export function SopReviewerCard({
   activeProgramName,
 }: SopReviewerCardProps) {
   const [content, setContent] = useState('')
+  const [reviewMode, setReviewMode] = useState<ReviewMode>('ESSAY')
   const [reviewing, setReviewing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DocumentReviewResult | null>(null)
@@ -71,6 +73,7 @@ export function SopReviewerCard({
     try {
       const response = await reviewDocumentDraft({
         docType,
+        reviewMode,
         content: trimmed,
         applicationId: applicationId || null,
         targetUniversity: activeUniversityName ?? null,
@@ -98,41 +101,76 @@ export function SopReviewerCard({
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2">
               <SparkleIcon weight="duotone" className="text-brand-600 size-5" />
-              AI SOP &amp; Essay Reviewer
+              AI SOP, Essay &amp; CV Reviewer
             </CardTitle>
             <CardDescription>
-              Paste your own draft—or audit the draft open above—for an admissions
-              rubric score across Clarity, Structure, and Program Fit.
+              Audit an essay draft or switch to Academic CV / Resume mode for ATS
+              clarity, metrics, and research-fit feedback.
             </CardDescription>
           </div>
-          {activeDraftContent && activeDraftContent.trim().length >= 40 ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={reviewing}
-              onClick={() => {
-                setContent(activeDraftContent)
-                void runReview(activeDraftContent)
-              }}
-            >
-              Review open draft
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-muted inline-flex rounded-lg p-0.5 text-xs">
+              <button
+                type="button"
+                aria-pressed={reviewMode === 'ESSAY'}
+                onClick={() => setReviewMode('ESSAY')}
+                className={
+                  reviewMode === 'ESSAY'
+                    ? 'bg-card text-foreground rounded-md px-2.5 py-1 font-semibold shadow-xs'
+                    : 'text-muted-foreground rounded-md px-2.5 py-1 font-medium'
+                }
+              >
+                SOP / Essay
+              </button>
+              <button
+                type="button"
+                aria-pressed={reviewMode === 'CV'}
+                onClick={() => setReviewMode('CV')}
+                className={
+                  reviewMode === 'CV'
+                    ? 'bg-card text-foreground rounded-md px-2.5 py-1 font-semibold shadow-xs'
+                    : 'text-muted-foreground rounded-md px-2.5 py-1 font-medium'
+                }
+              >
+                Academic CV
+              </button>
+            </div>
+            {activeDraftContent && activeDraftContent.trim().length >= 40 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={reviewing}
+                onClick={() => {
+                  setReviewMode('ESSAY')
+                  setContent(activeDraftContent)
+                  void runReview(activeDraftContent)
+                }}
+              >
+                Review open draft
+              </Button>
+            ) : null}
+          </div>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-5">
         <form className="space-y-3" onSubmit={handleSubmit}>
           <div className="space-y-1.5">
-            <Label htmlFor="sop-review-input">Your draft text</Label>
+            <Label htmlFor="sop-review-input">
+              {reviewMode === 'CV' ? 'Paste your CV / Resume text' : 'Your draft text'}
+            </Label>
             <Textarea
               id="sop-review-input"
               rows={5}
               maxLength={20000}
               value={content}
               onChange={(event) => setContent(event.target.value)}
-              placeholder="Paste your Statement of Purpose, motivation letter, or cover letter here to get structured feedback without rewriting your voice…"
+              placeholder={
+                reviewMode === 'CV'
+                  ? 'Paste the text of your CV/resume (Education, Research, Projects, Experience, Publications)…'
+                  : 'Paste your Statement of Purpose, motivation letter, or cover letter here to get structured feedback without rewriting your voice…'
+              }
             />
           </div>
 

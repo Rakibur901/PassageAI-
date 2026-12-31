@@ -18,10 +18,13 @@ public record ReviewDocumentRequest(
         String targetUniversity,
 
         @Size(max = 180)
-        String targetProgram
+        String targetProgram,
+
+        String reviewMode
 ) {
     public ReviewDocumentRequest {
         docType = (docType == null || docType.isBlank()) ? "SOP" : docType.trim();
         content = content == null ? null : content.trim();
+        reviewMode = "CV".equalsIgnoreCase(reviewMode) ? "CV" : "ESSAY";
     }
 }

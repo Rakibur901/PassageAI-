@@ -1,6 +1,8 @@
 package com.PassageAI.backend.controller;
 
 import com.PassageAI.backend.dto.AiDocumentReviewResponse;
+import com.PassageAI.backend.dto.ColdEmailRequest;
+import com.PassageAI.backend.dto.ColdEmailResponse;
 import com.PassageAI.backend.dto.GenerateDocumentRequest;
 import com.PassageAI.backend.dto.GeneratedDocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
@@ -54,6 +56,13 @@ public class GeneratedDocumentController {
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody ReviewDocumentRequest request) {
         return documentGenerationService.review(principal.id(), request);
+    }
+
+    @PostMapping("/cold-email")
+    public ColdEmailResponse generateColdEmail(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ColdEmailRequest request) {
+        return documentGenerationService.generateColdEmail(principal.id(), request);
     }
 
     @GetMapping

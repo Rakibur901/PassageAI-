@@ -7,6 +7,8 @@ import com.PassageAI.backend.dto.AiDocumentReviewResponse;
 import com.PassageAI.backend.dto.AiInterviewFeedbackResponse;
 import com.PassageAI.backend.dto.AiInterviewNextResponse;
 import com.PassageAI.backend.dto.AiInterviewRequest;
+import com.PassageAI.backend.dto.ColdEmailRequest;
+import com.PassageAI.backend.dto.ColdEmailResponse;
 import com.PassageAI.backend.exception.ApiException;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +78,15 @@ public class AiClientService {
                 response.summary().trim(),
                 response.strengths() == null ? java.util.List.of() : response.strengths(),
                 response.improvements() == null ? java.util.List.of() : response.improvements());
+    }
+
+    /** Generates a concise professor/lab cold email draft. */
+    public ColdEmailResponse generateColdEmail(ColdEmailRequest request) {
+        ColdEmailResponse response =
+                post("/ai/documents/cold-email", request, ColdEmailResponse.class);
+        return new ColdEmailResponse(
+                requireText(response.subject(), "The AI service returned an empty email subject."),
+                requireText(response.body(), "The AI service returned an empty email body."));
     }
 
     private static int clamp(int score) {

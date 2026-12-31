@@ -3,6 +3,8 @@ package com.PassageAI.backend.service;
 import com.PassageAI.backend.dto.AiDocumentRequest;
 import com.PassageAI.backend.dto.AiDocumentReviewRequest;
 import com.PassageAI.backend.dto.AiDocumentReviewResponse;
+import com.PassageAI.backend.dto.ColdEmailRequest;
+import com.PassageAI.backend.dto.ColdEmailResponse;
 import com.PassageAI.backend.dto.GenerateDocumentRequest;
 import com.PassageAI.backend.dto.GeneratedDocumentResponse;
 import com.PassageAI.backend.dto.PageResponse;
@@ -15,6 +17,7 @@ import com.PassageAI.backend.entity.GeneratedDocType;
 import com.PassageAI.backend.entity.GeneratedDocument;
 import com.PassageAI.backend.entity.GenerationStatus;
 import com.PassageAI.backend.entity.LanguageTest;
+import com.PassageAI.backend.entity.StandardizedTest;
 import com.PassageAI.backend.entity.WorkExperience;
 import com.PassageAI.backend.exception.ApiException;
 import com.PassageAI.backend.exception.ResourceNotFoundException;
@@ -139,9 +142,16 @@ public class DocumentGenerationService {
         aiQuotaService.consume(userId, AiQuotaService.Feature.DOCUMENT_GENERATION);
         return aiClientService.reviewDocument(new AiDocumentReviewRequest(
                 request.docType(),
+                request.reviewMode(),
                 request.content(),
                 targetUniversity,
                 targetProgram));
+    }
+
+    /** Drafts a concise professor/PI research-inquiry cold email under daily quotas. */
+    public ColdEmailResponse generateColdEmail(UUID userId, ColdEmailRequest request) {
+        aiQuotaService.consume(userId, AiQuotaService.Feature.DOCUMENT_GENERATION);
+        return aiClientService.generateColdEmail(request);
     }
 
     @Transactional(readOnly = true)
@@ -237,6 +247,7 @@ public class DocumentGenerationService {
         profileMap.put("educations", mapEducations(profile.getEducations()));
         profileMap.put("workExperiences", mapWorkExperiences(profile.getWorkExperiences()));
         profileMap.put("languageTests", mapLanguageTests(profile.getLanguageTests()));
+        profileMap.put("standardizedTests", mapStandardizedTests(profile.getStandardizedTests()));
 
         Map<String, Object> applicationMap = null;
         if (application != null) {
@@ -311,6 +322,25 @@ public class DocumentGenerationService {
             item.put("overallScore", test.getOverallScore());
             item.put("testDate", dateText(test.getTestDate()));
             item.put("expiryDate", dateText(test.getExpiryDate()));
+            mapped.add(item);
+        }
+        return mapped;
+    }
+
+    private static List<Map<String, Object>> mapStandardizedTests(
+            List<StandardizedTest> standardizedTests) {
+        List<Map<String, Object>> mapped = new ArrayList<>();
+        if (standardizedTests == null) {
+            return mapped;
+        }
+        for (StandardizedTest test : standardizedTests) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("testType", enumName(test.getTestType()));
+            item.put("totalScore", test.getTotalScore());
+            item.put("verbalScore", test.getVerbalScore());
+            item.put("quantScore", test.getQuantScore());
+            item.put("writingScore", test.getWritingScore());
+            item.put("testDate", dateText(test.getTestDate()));
             mapped.add(item);
         }
         return mapped;
