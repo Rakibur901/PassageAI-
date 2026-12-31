@@ -9,9 +9,9 @@ import { useAuth } from '@/hooks/useAuth'
 const navLinks = [
   { to: '/universities', label: 'Universities', isRoute: true },
   { to: '/scholarships', label: 'Scholarships', isRoute: true },
+  { to: '/tools', label: 'Toolkit', isRoute: true },
   { to: '/careers', label: 'Careers', isRoute: true },
   { to: '#features', label: 'Features', isRoute: false },
-  { to: '#how-it-works', label: 'Journey', isRoute: false },
 ] as const
 
 export function SiteHeader() {

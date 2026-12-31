@@ -72,6 +72,7 @@ const travelItems: MenuItem[] = [
 const exploreItems: MenuItem[] = [
   { to: '/universities', label: 'Universities', icon: GraduationCapIcon },
   { to: '/scholarships', label: 'Scholarships', icon: CurrencyCircleDollarIcon },
+  { to: '/tools', label: 'Quick Toolkit', icon: CalculatorIcon },
   { to: '/careers', label: 'Careers', icon: BriefcaseIcon },
   { to: '/hospitals', label: 'Hospitals', icon: HospitalIcon },
 ]
