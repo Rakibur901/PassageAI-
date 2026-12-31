@@ -8,6 +8,14 @@ import App from './App.tsx'
 import { AuthProvider } from '@/context/AuthContext'
 import './index.css'
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Service worker registration is progressive enhancement only.
+    })
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

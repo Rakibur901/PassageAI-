@@ -1,0 +1,45 @@
+{
+  "name": "PassageAI — Study Abroad Workspace",
+  "short_name": "PassageAI",
+  "description": "Discover universities and scholarships, draft SOPs and cold emails with AI, check visa readiness, and track every step from application to arrival.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0f1a",
+  "theme_color": "#4c3ccf",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Toolkit",
+      "short_name": "Toolkit",
+      "url": "/tools",
+      "description": "GPA, English test & currency converters"
+    },
+    {
+      "name": "Universities",
+      "short_name": "Universities",
+      "url": "/universities",
+      "description": "Browse 41 global universities"
+    },
+    {
+      "name": "Scholarships",
+      "short_name": "Scholarships",
+      "url": "/scholarships",
+      "description": "Browse 30 scholarships"
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/dashboard",
+      "description": "Open your application workspace"
+    }
+  ]
+}
