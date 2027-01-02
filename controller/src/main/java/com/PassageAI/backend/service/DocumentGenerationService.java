@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +41,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -117,6 +120,88 @@ public class DocumentGenerationService {
                     nextVersion, GenerationStatus.DRAFT, Instant.now(clock));
             return GeneratedDocumentResponse.from(documentRepository.save(document));
         });
+    }
+
+    /** Evaluates a pasted or saved essay draft via the AI service under daily quotas. */
+    public SseEmitter generateStream(UUID userId, GenerateDocumentRequest request) {
+        if (request.docType() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Document type is required");
+        }
+
+        AiDocumentRequest aiRequest = transactions.execute(status -> {
+            ApplicantProfile profile = requireProfile(userId);
+            return buildAiRequest(request, profile,
+                    resolveApplication(profile, request.applicationId()));
+        });
+
+        aiQuotaService.consume(userId, AiQuotaService.Feature.DOCUMENT_GENERATION);
+        String inputs = objectMapper.writeValueAsString(aiRequest);
+
+        SseEmitter emitter = new SseEmitter(90_000L);
+        CompletableFuture.runAsync(() -> {
+            StringBuilder accumulated = new StringBuilder();
+            try {
+                aiClientService.streamDocument(inputs, (eventName, rawData) -> {
+                    try {
+                        if ("delta".equals(eventName)) {
+                            JsonNode node = objectMapper.readTree(rawData);
+                            JsonNode textNode = node.get("text");
+                            if (textNode != null && !textNode.isNull()) {
+                                accumulated.append(textNode.asString());
+                            }
+                            emitter.send(SseEmitter.event().name("delta").data(rawData));
+                        } else if ("citations".equals(eventName)) {
+                            emitter.send(SseEmitter.event().name("citations").data(rawData));
+                        } else if ("error".equals(eventName)) {
+                            emitter.send(SseEmitter.event().name("error").data(rawData));
+                        } else if ("done".equals(eventName)) {
+                            String content = accumulated.toString().trim();
+                            if (content.isEmpty()) {
+                                JsonNode doneNode = objectMapper.readTree(rawData);
+                                JsonNode contentNode = doneNode.get("content");
+                                if (contentNode != null && !contentNode.isNull()) {
+                                    content = contentNode.asString().trim();
+                                }
+                            }
+                            if (!content.isEmpty()) {
+                                String finalContent = content;
+                                GeneratedDocumentResponse saved = transactions.execute(status -> {
+                                    ApplicantProfile profile = requireProfile(userId);
+                                    Application application = resolveApplication(profile, request.applicationId());
+                                    int nextVersion = documentRepository
+                                            .findFirstByProfileIdAndDocTypeOrderByVersionDesc(
+                                                    profile.getId(), request.docType())
+                                            .map(existing -> existing.getVersion() + 1)
+                                            .orElse(1);
+                                    GeneratedDocument document = new GeneratedDocument(
+                                            profile, application, request.docType(), inputs, finalContent,
+                                            nextVersion, GenerationStatus.DRAFT, Instant.now(clock));
+                                    return GeneratedDocumentResponse.from(documentRepository.save(document));
+                                });
+                                emitter.send(SseEmitter.event()
+                                        .name("saved")
+                                        .data(objectMapper.writeValueAsString(saved)));
+                            }
+                            emitter.send(SseEmitter.event().name("done").data(rawData));
+                        }
+                    } catch (Exception sendEx) {
+                        throw new RuntimeException(sendEx);
+                    }
+                });
+                emitter.complete();
+            } catch (Exception ex) {
+                try {
+                    emitter.send(SseEmitter.event()
+                            .name("error")
+                            .data("{\"detail\":\"Streaming interrupted. Please try again.\"}"));
+                } catch (Exception ignored) {
+                    // Client may already have disconnected.
+                }
+                emitter.complete();
+            }
+        });
+
+        return emitter;
     }
 
     /** Evaluates a pasted or saved essay draft via the AI service under daily quotas. */

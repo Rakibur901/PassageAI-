@@ -59,19 +59,29 @@ export function UniversityCard({
 
       <CardContent className="space-y-4">
         {fit ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone={fit.tone}>
-              <SparkleIcon weight="fill" className="size-3" />
-              {fit.label}
-            </Badge>
-            {fit.reasons.slice(0, 2).map((reason) => (
-              <span
-                key={reason}
-                className="caption-5 text-muted-foreground"
-              >
-                · {reason}
-              </span>
-            ))}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {fit.bandLabel && fit.bandTone ? (
+                <Badge tone={fit.bandTone} title={fit.bandHint}>
+                  {fit.bandLabel}
+                </Badge>
+              ) : null}
+              <Badge tone={fit.tone}>
+                <SparkleIcon weight="fill" className="size-3" />
+                {fit.label}
+              </Badge>
+              {fit.reasons.slice(0, 2).map((reason) => (
+                <span
+                  key={reason}
+                  className="caption-5 text-muted-foreground"
+                >
+                  · {reason}
+                </span>
+              ))}
+            </div>
+            {fit.bandHint ? (
+              <p className="caption-5 text-muted-foreground">{fit.bandHint}</p>
+            ) : null}
           </div>
         ) : university.minTuitionPerYear === 0 ? (
           <Badge tone="success">Tuition-free option</Badge>

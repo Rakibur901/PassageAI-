@@ -32,6 +32,8 @@ import { listApplications } from '@/api/applications'
 import { listDocuments } from '@/api/documents'
 import { getApiErrorMessage, isNotFoundError } from '@/api/errors'
 import { listReminders } from '@/api/reminders'
+import { NextBestActionCard } from '@/components/dashboard/NextBestActionCard'
+import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -297,6 +299,14 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory>('all')
   const [toolQuery, setToolQuery] = useState('')
+  const [wizardDismissed, setWizardDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('passageai.onboardingDismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const [wizardForcedOpen, setWizardForcedOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -497,6 +507,40 @@ export function DashboardPage() {
         </header>
 
         {error ? <Alert variant="destructive">{error}</Alert> : null}
+
+        {!isLoading &&
+        (wizardForcedOpen ||
+          (!wizardDismissed && (!profile || !profile.targetCountry))) ? (
+          <OnboardingWizard
+            profile={profile}
+            defaultName={profile?.fullName ?? ''}
+            onCompleted={(updated) => {
+              setProfile(updated)
+              try {
+                localStorage.setItem('passageai.onboardingDismissed', '1')
+              } catch {
+                // ignore storage errors
+              }
+            }}
+            onDismiss={() => {
+              setWizardDismissed(true)
+              setWizardForcedOpen(false)
+              try {
+                localStorage.setItem('passageai.onboardingDismissed', '1')
+              } catch {
+                // ignore storage errors
+              }
+            }}
+          />
+        ) : null}
+
+        <NextBestActionCard
+          profile={profile}
+          applicationCount={applications?.totalItems ?? 0}
+          documentCount={documents?.totalItems ?? 0}
+          loading={isLoading}
+          onOpenWizard={() => setWizardForcedOpen(true)}
+        />
 
         {/* KPI Metric Row */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

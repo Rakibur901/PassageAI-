@@ -8,6 +8,7 @@ import { EducationSection } from '@/components/profile/EducationSection'
 import { LanguageTestSection } from '@/components/profile/LanguageTestSection'
 import { PersonalInfoForm } from '@/components/profile/PersonalInfoForm'
 import { ProfileCompletionCard } from '@/components/profile/ProfileCompletionCard'
+import { ScoreOcrAutoFillCard } from '@/components/profile/ScoreOcrAutoFillCard'
 import { StandardizedTestSection } from '@/components/profile/StandardizedTestSection'
 import { WorkExperienceSection } from '@/components/profile/WorkExperienceSection'
 import { Alert } from '@/components/ui/alert'
@@ -159,6 +160,7 @@ export function ProfilePage() {
                       onChanged={handleSaved}
                       onReload={reloadProfile}
                     />
+                    <ScoreOcrAutoFillCard onSaved={handleSaved} />
                     <LanguageTestSection
                       profile={profile}
                       onChanged={handleSaved}

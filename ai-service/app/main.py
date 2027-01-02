@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings, load_env_file
 from app.knowledge import list_sources_payload
 from app.llm import LLMError
-from app.routers import documents, interview
+from app.routers import documents, interview, rag
 
 
 @asynccontextmanager
@@ -59,3 +59,4 @@ def ai_sources() -> dict[str, object]:
 
 app.include_router(documents.router)
 app.include_router(interview.router)
+app.include_router(rag.router)

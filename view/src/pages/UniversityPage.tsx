@@ -37,7 +37,7 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { UniversityCard } from '@/components/universities/UniversityCard'
 import { UniversityCompareTable } from '@/components/universities/UniversityCompareTable'
-import { computeUniversityFit } from '@/lib/fit-score'
+import { computeUniversityFit, type FitBand } from '@/lib/fit-score'
 import { formatDate, formatMoney } from '@/lib/format'
 import {
   DEGREE_LEVEL_OPTIONS,
@@ -196,6 +196,7 @@ export function UniversityPage() {
   const [compareRows, setCompareRows] = useState<UniversityDetail[] | null>(null)
   const [compareError, setCompareError] = useState<string | null>(null)
   const [profile, setProfile] = useState<ApplicantProfile | null>(null)
+  const [bandFilter, setBandFilter] = useState<'ALL' | FitBand>('ALL')
 
   useEffect(() => {
     let active = true
@@ -696,35 +697,100 @@ export function UniversityPage() {
 
         {!error && !isLoading && results.length > 0 ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="caption-2 text-muted-foreground">
                 {data ? `${data.totalItems} universities` : null}
                 {filtersActive ? ' match your filters' : ' in the catalog'}
               </p>
-              {data && data.totalPages > 1 ? (
-                <p className="caption-2 text-muted-foreground">
-                  Page {data.page + 1} of {data.totalPages}
-                </p>
-              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {profile && (profile.targetCountry || profile.yearlyBudget || profile.targetField) ? (
+                  <div
+                    role="group"
+                    aria-label="Filter by admission band"
+                    className="flex items-center gap-1"
+                  >
+                    {(['ALL', 'SAFE', 'TARGET', 'REACH'] as const).map((band) => {
+                      const active = bandFilter === band
+                      const label =
+                        band === 'ALL'
+                          ? 'All bands'
+                          : band === 'SAFE'
+                            ? 'Safe'
+                            : band === 'TARGET'
+                              ? 'Target'
+                              : 'Reach'
+                      return (
+                        <button
+                          key={band}
+                          type="button"
+                          onClick={() => setBandFilter(band)}
+                          aria-pressed={active}
+                          className={
+                            active
+                              ? 'bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs font-semibold'
+                              : 'bg-card text-muted-foreground hover:text-foreground border-border/80 rounded-full border px-2.5 py-1 text-xs font-medium'
+                          }
+                        >
+                          {label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
+                {data && data.totalPages > 1 ? (
+                  <p className="caption-2 text-muted-foreground">
+                    Page {data.page + 1} of {data.totalPages}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((university) => (
-                <UniversityCard
-                  key={university.id}
-                  university={university}
-                  fit={computeUniversityFit(profile, university)}
-                  isSelected={compareIds.includes(university.id)}
-                  compareDisabled={
-                    compareLimitReached && !compareIds.includes(university.id)
-                  }
-                  isShortlisted={isShortlisted(university.id)}
-                  onToggleCompare={() => toggleCompare(university.id)}
-                  onToggleShortlist={() => toggleShortlist(university.id)}
-                  onOpen={() => setDetailId(university.id)}
-                />
-              ))}
-            </div>
+            {(() => {
+              const decorated = results.map((university) => ({
+                university,
+                fit: computeUniversityFit(profile, university),
+              }))
+              const visible =
+                bandFilter === 'ALL'
+                  ? decorated
+                  : decorated.filter((item) => item.fit?.band === bandFilter)
+
+              if (visible.length === 0) {
+                return (
+                  <EmptyState
+                    icon={<BuildingsIcon />}
+                    title={`No ${bandFilter.toLowerCase()} matches on this page`}
+                    description="Try switching back to All bands or moving to the next page."
+                    action={
+                      <Button variant="outline" size="sm" onClick={() => setBandFilter('ALL')}>
+                        Show all bands
+                      </Button>
+                    }
+                  />
+                )
+              }
+
+              return (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {visible.map(({ university, fit }) => (
+                    <UniversityCard
+                      key={university.id}
+                      university={university}
+                      fit={fit}
+                      isSelected={compareIds.includes(university.id)}
+                      compareDisabled={
+                        compareLimitReached && !compareIds.includes(university.id)
+                      }
+                      isShortlisted={isShortlisted(university.id)}
+                      onToggleCompare={() => toggleCompare(university.id)}
+                      onToggleShortlist={() => toggleShortlist(university.id)}
+                      onOpen={() => setDetailId(university.id)}
+                    />
+                  ))}
+                </div>
+              )
+            })()}
 
             {data && data.totalPages > 1 ? (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">

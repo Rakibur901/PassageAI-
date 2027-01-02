@@ -51,6 +51,7 @@ import {
   useSpeechInput,
 } from '@/hooks/useSpeech'
 import { formatDateTime } from '@/lib/format'
+import { analyzeSpeechAnswer, formatDuration } from '@/lib/speech-analytics'
 import { cn } from '@/lib/utils'
 import type { ApplicationSummary } from '@/types/application'
 import type {
@@ -238,6 +239,7 @@ function SessionCard({
   const ttsSupported = isSpeechSynthesisSupported()
   const [autoSpeak, setAutoSpeak] = useState(false)
   const [speakingId, setSpeakingId] = useState<string | null>(null)
+  const [dictationSeconds, setDictationSeconds] = useState(0)
   const lastSpokenRef = useRef<string | null>(null)
 
   const speech = useSpeechInput((spokenText) => {
@@ -247,6 +249,31 @@ function SessionCard({
         : spokenText.slice(0, ANSWER_MAX_LENGTH),
     )
   })
+
+  // Track active microphone speaking duration for live WPM analytics.
+  useEffect(() => {
+    if (!speech.listening) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      setDictationSeconds((prev) => prev + 1)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [speech.listening])
+
+  // Reset elapsed dictation timer when answer box is cleared.
+  useEffect(() => {
+    if (!answer.trim() && !speech.listening) {
+      setDictationSeconds(0)
+    }
+  }, [answer, speech.listening])
+
+  const liveMetrics = analyzeSpeechAnswer(answer, dictationSeconds)
+  const applicantJoined = session.messages
+    .filter((m) => m.speaker === 'APPLICANT')
+    .map((m) => m.content)
+    .join(' ')
+  const sessionSpeechStats = completed ? analyzeSpeechAnswer(applicantJoined, 0) : null
 
   useEffect(() => {
     return () => {
@@ -387,6 +414,22 @@ function SessionCard({
                     {session.feedback}
                   </p>
                 ) : null}
+                {sessionSpeechStats && sessionSpeechStats.wordCount > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Badge tone="neutral">
+                      {sessionSpeechStats.wordCount} total words
+                    </Badge>
+                    <Badge
+                      tone={sessionSpeechStats.fillerCount === 0 ? 'success' : 'warning'}
+                    >
+                      {sessionSpeechStats.fillerCount} filler{' '}
+                      {sessionSpeechStats.fillerCount === 1 ? 'word' : 'words'}
+                      {sessionSpeechStats.topFillers.length > 0
+                        ? ` (${sessionSpeechStats.topFillers.map((f) => `${f.word}×${f.count}`).join(', ')})`
+                        : ''}
+                    </Badge>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
@@ -401,6 +444,33 @@ function SessionCard({
         />
 
         {speech.error ? <Alert variant="destructive">{speech.error}</Alert> : null}
+
+        {!completed && (answer.trim() || speech.listening) ? (
+          <div
+            aria-live="polite"
+            className="bg-sand-50/80 border-border/70 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs"
+          >
+            <Badge tone={liveMetrics.lengthTone}>
+              {liveMetrics.wordCount} {liveMetrics.wordCount === 1 ? 'word' : 'words'}
+            </Badge>
+            {dictationSeconds > 0 ? (
+              <Badge tone="neutral">
+                {formatDuration(dictationSeconds)} spoken
+              </Badge>
+            ) : null}
+            {liveMetrics.wpm !== null && liveMetrics.paceLabel ? (
+              <Badge tone={liveMetrics.paceTone}>
+                {liveMetrics.wpm} WPM · {liveMetrics.paceLabel}
+              </Badge>
+            ) : null}
+            <Badge tone={liveMetrics.fillerCount === 0 ? 'success' : 'warning'}>
+              {liveMetrics.fillerCount === 0
+                ? '0 filler words'
+                : `${liveMetrics.fillerCount} filler (${liveMetrics.topFillers.map((f) => f.word).join(', ')})`}
+            </Badge>
+            <span className="text-muted-foreground">{liveMetrics.lengthHint}</span>
+          </div>
+        ) : null}
 
         <form className="space-y-2" onSubmit={handleFormSubmit}>
           <Textarea

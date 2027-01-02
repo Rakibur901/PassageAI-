@@ -14,10 +14,12 @@ import { getApiErrorMessage } from '@/api/errors'
 import {
   generateDocument,
   listGeneratedDocuments,
+  streamGenerateDocument,
   updateGeneratedDocument,
 } from '@/api/generatedDocuments'
 import { OfficialSourcesStrip } from '@/components/common/OfficialSourcesStrip'
 import { ColdEmailAndLorCard } from '@/components/documents/ColdEmailAndLorCard'
+import { GroundedAskCard } from '@/components/documents/GroundedAskCard'
 import { SopReviewerCard } from '@/components/documents/SopReviewerCard'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Alert } from '@/components/ui/alert'
@@ -41,6 +43,7 @@ import type { ApplicationSummary } from '@/types/application'
 import type {
   GeneratedDocType,
   GeneratedDocumentRecord,
+  RagCitation,
 } from '@/types/generatedDocument'
 
 const APPLICATION_PAGE_SIZE = 20
@@ -92,6 +95,8 @@ export function DocumentGeneratorPage() {
 
   const [selected, setSelected] = useState<GeneratedDocumentRecord | null>(null)
   const [draftContent, setDraftContent] = useState('')
+  const [streamCitations, setStreamCitations] = useState<RagCitation[]>([])
+  const [streamingText, setStreamingText] = useState('')
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionMessage, setActionMessage] = useState<string | null>(null)
@@ -183,28 +188,79 @@ export function DocumentGeneratorPage() {
     setGenerateError(null)
     setActionError(null)
     setActionMessage(null)
+    setStreamCitations([])
+    setStreamingText('')
+
+    const payload = {
+      docType,
+      applicationId: applicationId || null,
+      extraNotes: extraNotes.trim() ? extraNotes.trim() : null,
+    }
+
+    let streamedSaved: GeneratedDocumentRecord | null = null
+    let streamedChunks = ''
+
     try {
-      const generated = await generateDocument({
-        docType,
-        applicationId: applicationId || null,
-        extraNotes: extraNotes.trim() ? extraNotes.trim() : null,
+      await streamGenerateDocument(payload, {
+        onCitations: (citations) => setStreamCitations(citations),
+        onDelta: (chunk) => {
+          streamedChunks += chunk
+          setStreamingText(streamedChunks)
+        },
+        onSaved: (savedDoc) => {
+          streamedSaved = savedDoc
+          setSelected(savedDoc)
+          setDraftContent(savedDoc.content)
+          setStreamingText('')
+          setDocumentsPage(0)
+          setDocumentsReload((key) => key + 1)
+          setActionMessage(
+            `Streamed & saved version ${savedDoc.version} of ${DOC_TYPE_LABELS[savedDoc.docType]}.`,
+          )
+        },
       })
-      setSelected(generated)
-      setDraftContent(generated.content)
-      setDocumentsPage(0)
-      setDocumentsReload((key) => key + 1)
-      setActionMessage(
-        `Generated version ${generated.version} of ${DOC_TYPE_LABELS[generated.docType]}.`,
-      )
+
+      if (!streamedSaved && !streamedChunks.trim()) {
+        // Fallback cleanly to standard JSON generation if stream yielded nothing.
+        const generated = await generateDocument(payload)
+        setSelected(generated)
+        setDraftContent(generated.content)
+        setDocumentsPage(0)
+        setDocumentsReload((key) => key + 1)
+        setActionMessage(
+          `Generated version ${generated.version} of ${DOC_TYPE_LABELS[generated.docType]}.`,
+        )
+      }
     } catch (error: unknown) {
-      setGenerateError(
-        getApiErrorMessage(
-          error,
-          'Unable to generate the document. Please try again.',
-        ),
-      )
+      if (!streamedChunks.trim()) {
+        // Transparently fall back to non-streaming endpoint if proxy/SSE fails.
+        try {
+          const generated = await generateDocument(payload)
+          setSelected(generated)
+          setDraftContent(generated.content)
+          setDocumentsPage(0)
+          setDocumentsReload((key) => key + 1)
+          setActionMessage(
+            `Generated version ${generated.version} of ${DOC_TYPE_LABELS[generated.docType]}.`,
+          )
+        } catch (fallbackError: unknown) {
+          setGenerateError(
+            getApiErrorMessage(
+              fallbackError,
+              'Unable to generate the document. Please try again.',
+            ),
+          )
+        }
+      } else {
+        setGenerateError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to finish streaming the document.',
+        )
+      }
     } finally {
       setGenerating(false)
+      setStreamingText('')
     }
   }
 
@@ -474,7 +530,42 @@ export function DocumentGeneratorPage() {
                 <Alert variant="destructive">{actionError}</Alert>
               ) : null}
 
-              {selected ? (
+              {streamCitations.length > 0 ? (
+                <div className="bg-sand-50/70 border-border/70 flex flex-wrap items-center gap-1.5 rounded-lg border px-3 py-2">
+                  <span className="caption-4 text-muted-foreground mr-1 font-semibold">
+                    RAG sources:
+                  </span>
+                  {streamCitations.map((cit, idx) => (
+                    <a
+                      key={cit.id}
+                      href={cit.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="bg-card hover:border-brand-300 border-border/80 text-brand-700 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                    >
+                      [{idx + 1}] {cit.country}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+
+              {generating && streamingText ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Badge tone="brand">Streaming live…</Badge>
+                    <span className="caption-4 text-muted-foreground">
+                      Draft appears token by token and auto-saves when complete.
+                    </span>
+                  </div>
+                  <Textarea
+                    readOnly
+                    value={`${streamingText}▍`}
+                    rows={18}
+                    aria-label="Streaming document draft"
+                    className="min-h-96 font-normal"
+                  />
+                </div>
+              ) : selected ? (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="preview-content">Document content</Label>
@@ -537,6 +628,8 @@ export function DocumentGeneratorPage() {
             </CardContent>
           </Card>
         </div>
+
+        <GroundedAskCard defaultCountry={null} />
 
         <SopReviewerCard
           docType={selected?.docType ?? docType}

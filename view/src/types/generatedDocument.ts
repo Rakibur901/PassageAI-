@@ -69,3 +69,20 @@ export interface ColdEmailResult {
   subject: string
   body: string
 }
+
+export interface RagCitation {
+  id: string
+  country: string
+  title: string
+  authority: string
+  url: string
+  snippet: string
+  score: number
+  method: string
+}
+
+export interface RagQueryResult {
+  answer: string
+  citations: RagCitation[]
+  retrievalMethod: string
+}

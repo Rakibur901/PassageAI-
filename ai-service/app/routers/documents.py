@@ -6,11 +6,13 @@ import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.knowledge import format_essay_grounding
-from app.llm import LLMError, chat_completion
+from app.llm import LLMError, chat_completion, stream_chat_completion
+from app.rag import format_citations_context, retrieve_citations
 
 router = APIRouter(prefix="/ai/documents", tags=["documents"])
 
@@ -180,6 +182,70 @@ async def generate_document(
             raise LLMError("The AI provider returned an empty document.", status_code=502)
         return DocumentGenerateResponse(content=text)
     return DocumentGenerateResponse(content=_fallback_document(request))
+
+
+def _sse_event(event: str, data: object) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/generate/stream")
+async def generate_document_stream(request: DocumentGenerateRequest) -> StreamingResponse:
+    """Stream document draft token-by-token via Server-Sent Events with RAG citations."""
+    target_country = (
+        request.application.country
+        if request.application and request.application.country
+        else request.profile.targetCountry
+    )
+    query = (
+        f"{_document_label(request.documentType)} {target_country or ''} "
+        f"{request.profile.targetField or ''} {request.application.programName if request.application else ''}"
+    ).strip()
+
+    async def event_stream():
+        citations = await retrieve_citations(query, country=target_country, top_k=3)
+        citation_dicts = [c.to_dict() for c in citations]
+        yield _sse_event("citations", citation_dicts)
+
+        parts: list[str] = []
+        if get_settings().provider_configured:
+            user_prompt = _build_user_prompt(request)
+            rag_context = format_citations_context(citations)
+            if rag_context:
+                user_prompt = f"{user_prompt}\n\n{rag_context}"
+            try:
+                async for chunk in stream_chat_completion(
+                    SYSTEM_PROMPT,
+                    user_prompt,
+                    temperature=0.35,
+                ):
+                    parts.append(chunk)
+                    yield _sse_event("delta", {"text": chunk})
+            except LLMError as exc:
+                if not parts:
+                    yield _sse_event("error", {"detail": exc.message, "status": exc.status_code})
+                    return
+        else:
+            fallback = _fallback_document(request)
+            words = fallback.split(" ")
+            step = 8
+            for i in range(0, len(words), step):
+                chunk = " ".join(words[i : i + step])
+                if i + step < len(words):
+                    chunk += " "
+                parts.append(chunk)
+                yield _sse_event("delta", {"text": chunk})
+
+        full_text = "".join(parts).strip()
+        yield _sse_event("done", {"content": full_text, "citations": citation_dicts})
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("/review", response_model=DocumentReviewResponse)

@@ -9,8 +9,19 @@ import com.PassageAI.backend.dto.AiInterviewNextResponse;
 import com.PassageAI.backend.dto.AiInterviewRequest;
 import com.PassageAI.backend.dto.ColdEmailRequest;
 import com.PassageAI.backend.dto.ColdEmailResponse;
+import com.PassageAI.backend.dto.RagQueryRequest;
+import com.PassageAI.backend.dto.RagQueryResponse;
 import com.PassageAI.backend.exception.ApiException;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.function.BiConsumer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -33,6 +44,10 @@ import org.springframework.web.client.RestClientResponseException;
 public class AiClientService {
 
     private final RestClient restClient;
+    private final String baseUrl;
+    private final String internalApiKey;
+    private final long readTimeoutMs;
+    private final HttpClient streamingClient;
 
     @Autowired
     public AiClientService(
@@ -40,21 +55,31 @@ public class AiClientService {
             @Value("${app.ai.connect-timeout-ms:3000}") long connectTimeoutMs,
             @Value("${app.ai.read-timeout-ms:30000}") long readTimeoutMs,
             @Value("${app.ai.internal-api-key:}") String internalApiKey) {
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        this.internalApiKey = internalApiKey == null ? "" : internalApiKey.trim();
+        this.readTimeoutMs = readTimeoutMs;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
         requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
         RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory);
-        if (internalApiKey != null && !internalApiKey.isBlank()) {
-            builder.defaultHeader("X-Internal-Api-Key", internalApiKey.trim());
+        if (!this.internalApiKey.isEmpty()) {
+            builder.defaultHeader("X-Internal-Api-Key", this.internalApiKey);
         }
         this.restClient = builder.build();
+        this.streamingClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(connectTimeoutMs))
+                .build();
     }
 
     /** Package-private constructor for tests using a bound RestClient. */
     AiClientService(RestClient restClient) {
         this.restClient = restClient;
+        this.baseUrl = "";
+        this.internalApiKey = "";
+        this.readTimeoutMs = 30000L;
+        this.streamingClient = HttpClient.newHttpClient();
     }
 
     /** Generates one document and returns its text. */
@@ -87,6 +112,76 @@ public class AiClientService {
         return new ColdEmailResponse(
                 requireText(response.subject(), "The AI service returned an empty email subject."),
                 requireText(response.body(), "The AI service returned an empty email body."));
+    }
+
+    /** Grounded RAG Q&A returning concise answers with official source citations. */
+    public RagQueryResponse askGrounded(RagQueryRequest request) {
+        RagQueryResponse response =
+                post("/ai/rag/query", request, RagQueryResponse.class);
+        return new RagQueryResponse(
+                requireText(response.answer(), "The AI service returned an empty answer."),
+                response.citations() == null ? java.util.List.of() : response.citations(),
+                response.retrievalMethod() == null ? "lexical" : response.retrievalMethod());
+    }
+
+    /**
+     * Streams SSE frames (eventName, jsonData) from the Python AI document streamer
+     * without buffering the entire draft in memory first.
+     */
+    public void streamDocument(String jsonBody, BiConsumer<String, String> onEvent) {
+        if (baseUrl.isBlank()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI streaming service is not configured.");
+        }
+        HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/ai/documents/generate/stream"))
+                .timeout(Duration.ofMillis(Math.max(readTimeoutMs, 60_000L)))
+                .header("Content-Type", "application/json")
+                .header("Accept", "text/event-stream")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
+        if (!internalApiKey.isEmpty()) {
+            reqBuilder.header("X-Internal-Api-Key", internalApiKey);
+        }
+
+        try {
+            HttpResponse<InputStream> response = streamingClient.send(
+                    reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream());
+            if (response.statusCode() >= 400) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY,
+                        "The AI service could not start streaming. Please try again.");
+            }
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+                String currentEvent = "message";
+                StringBuilder dataBuffer = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.startsWith("event:")) {
+                        currentEvent = line.substring(6).trim();
+                    } else if (line.startsWith("data:")) {
+                        if (!dataBuffer.isEmpty()) {
+                            dataBuffer.append('\n');
+                        }
+                        dataBuffer.append(line.substring(5).trim());
+                    } else if (line.isBlank() && !dataBuffer.isEmpty()) {
+                        onEvent.accept(currentEvent, dataBuffer.toString());
+                        currentEvent = "message";
+                        dataBuffer.setLength(0);
+                    }
+                }
+                if (!dataBuffer.isEmpty()) {
+                    onEvent.accept(currentEvent, dataBuffer.toString());
+                }
+            }
+        } catch (ApiException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            if (exception instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI streaming connection was interrupted. Please try again.");
+        }
     }
 
     private static int clamp(int score) {
