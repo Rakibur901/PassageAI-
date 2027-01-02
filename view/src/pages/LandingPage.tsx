@@ -288,6 +288,35 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* 4-Stage Student Journey */}
+      <section id="how-it-works" className="border-border/70 border-b">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+          <Reveal className="max-w-2xl">
+            <p className="caption-3 text-brand-600 uppercase tracking-wider">How It Works</p>
+            <h2 className="heading-3 mt-2 text-balance">
+              Four clear stages, from first search to landing abroad.
+            </h2>
+          </Reveal>
+
+          <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {journeySteps.map((step, index) => (
+              <Reveal key={step.step} delay={index * 70}>
+                <li className="bg-card relative flex h-full flex-col rounded-2xl border border-border/80 p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="bg-brand-50 text-brand-700 title-4 rounded-lg px-2.5 py-1 font-bold tabular-nums">
+                      {step.step}
+                    </span>
+                    <step.icon weight="duotone" className="text-brand-600 size-6" />
+                  </div>
+                  <h3 className="title-2 mt-5">{step.title}</h3>
+                  <p className="body-6 text-muted-foreground mt-2">{step.description}</p>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       {/* Bento Feature Showcase */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
         <Reveal className="max-w-2xl">
@@ -451,33 +480,6 @@ export function LandingPage() {
             ))}
           </div>
         </div>
-      </section>
-
-      {/* 4-Stage Student Journey */}
-      <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
-        <Reveal className="max-w-2xl">
-          <p className="caption-3 text-brand-600 uppercase tracking-wider">How It Works</p>
-          <h2 className="heading-3 mt-2 text-balance">
-            Four clear stages, from first search to landing abroad.
-          </h2>
-        </Reveal>
-
-        <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {journeySteps.map((step, index) => (
-            <Reveal key={step.step} delay={index * 70}>
-              <li className="bg-card relative flex h-full flex-col rounded-2xl border border-border/80 p-6">
-                <div className="flex items-center justify-between">
-                  <span className="bg-brand-50 text-brand-700 title-4 rounded-lg px-2.5 py-1 font-bold tabular-nums">
-                    {step.step}
-                  </span>
-                  <step.icon weight="duotone" className="text-brand-600 size-6" />
-                </div>
-                <h3 className="title-2 mt-5">{step.title}</h3>
-                <p className="body-6 text-muted-foreground mt-2">{step.description}</p>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
       </section>
 
       {/* Trust & Principles */}
