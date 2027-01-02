@@ -6,15 +6,15 @@ import {
   FilesIcon,
   GraduationCapIcon,
   ListChecksIcon,
-  PlayIcon,
   ShieldWarningIcon,
   TranslateIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { listApplications } from '@/api/applications'
+import { DATA_UPDATED_EVENT, VISA_RISK_DIRTY_KEY } from '@/api/client'
 import { getApiErrorMessage, isNotFoundError } from '@/api/errors'
 import { getLatestVisaRisk, runVisaRiskAssessment } from '@/api/visaRisk'
 import { AppHeader } from '@/components/layout/AppHeader'
@@ -31,6 +31,7 @@ import {
 import { EmptyState } from '@/components/ui/empty-state'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
+import { showToast } from '@/components/ui/toast'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { ApplicationSummary } from '@/types/application'
@@ -119,12 +120,10 @@ function FactorRow({ factor }: { factor: RiskFactorRecord }) {
 function AssessmentView({
   assessment,
   running,
-  onRun,
   runError,
 }: {
   assessment: VisaRiskAssessment
   running: boolean
-  onRun: () => void
   runError: string | null
 }) {
   return (
@@ -165,23 +164,27 @@ function AssessmentView({
               <Badge tone={riskTone(assessment.riskLevel)} size="md">
                 {assessment.riskScore}/100
               </Badge>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onRun}
-                disabled={running}
-              >
+              <span className="caption-4 text-muted-foreground inline-flex items-center gap-1.5">
                 {running ? (
-                  <ArrowClockwiseIcon
-                    weight="bold"
-                    className="size-4 animate-spin"
-                    aria-hidden
-                  />
+                  <>
+                    <ArrowClockwiseIcon
+                      weight="bold"
+                      className="text-brand-600 size-3.5 animate-spin"
+                      aria-hidden
+                    />
+                    Updating score…
+                  </>
                 ) : (
-                  <PlayIcon weight="fill" className="size-4" aria-hidden />
+                  <>
+                    <CheckCircleIcon
+                      weight="fill"
+                      className="text-success size-3.5"
+                      aria-hidden
+                    />
+                    Auto-updates on change
+                  </>
                 )}
-                {running ? 'Running…' : 'Run again'}
-              </Button>
+              </span>
             </div>
           </div>
 
@@ -213,8 +216,8 @@ function AssessmentView({
             Risk factors
           </h2>
           <p className="caption-2 text-muted-foreground">
-            Each factor comes from the saved assessment. Fix the biggest one
-            first, then run the assessment again.
+            Each factor updates automatically whenever your profile, documents,
+            tests, or funds change.
           </p>
         </div>
 
@@ -328,6 +331,34 @@ export function VisaRiskPage() {
     }
   }, [listReload])
 
+  const recalculate = useCallback(
+    async (applicationId: string, notify: boolean) => {
+      setRunning(true)
+      setRunError(null)
+      try {
+        const result = await runVisaRiskAssessment(applicationId)
+        setAssessment(result)
+        if (notify) {
+          showToast({
+            message: 'Visa risk score updated',
+            detail: `Current score: ${result.riskScore}/100 (${riskLabel(result.riskLevel)})`,
+            tone: 'info',
+          })
+        }
+      } catch (error: unknown) {
+        setRunError(
+          getApiErrorMessage(
+            error,
+            'Unable to update the visa risk assessment. Please try again.',
+          ),
+        )
+      } finally {
+        setRunning(false)
+      }
+    },
+    [],
+  )
+
   useEffect(() => {
     if (!selectedId) {
       setAssessment(null)
@@ -343,9 +374,23 @@ export function VisaRiskPage() {
     setRunError(null)
     setAssessment(null)
 
+    let dirtyAt = 0
+    try {
+      dirtyAt = Number(sessionStorage.getItem(VISA_RISK_DIRTY_KEY) ?? 0)
+    } catch {
+      dirtyAt = 0
+    }
+
     getLatestVisaRisk(selectedId)
       .then((data) => {
-        if (active) {
+        if (!active) {
+          return
+        }
+        const assessedTime = new Date(data.assessedAt).getTime()
+        if (Number.isFinite(dirtyAt) && dirtyAt > 0 && assessedTime < dirtyAt) {
+          // Underlying profile/docs/funds changed since last assessment — refresh automatically.
+          void recalculate(selectedId, true)
+        } else {
           setAssessment(data)
         }
       })
@@ -353,7 +398,10 @@ export function VisaRiskPage() {
         if (!active) {
           return
         }
-        if (!isNotFoundError(loadError)) {
+        if (isNotFoundError(loadError)) {
+          // No prior assessment exists — calculate immediately so no manual click is needed.
+          void recalculate(selectedId, false)
+        } else {
           setDataError(
             getApiErrorMessage(
               loadError,
@@ -371,31 +419,35 @@ export function VisaRiskPage() {
     return () => {
       active = false
     }
-  }, [selectedId, dataReload])
+  }, [selectedId, dataReload, recalculate])
 
-  const selectedApplication =
-    applications.find((application) => application.id === selectedId) ?? null
-
-  async function handleRun() {
+  // Immediately refresh the score when any profile/doc/fund/application field changes.
+  useEffect(() => {
     if (!selectedId) {
       return
     }
-    setRunning(true)
-    setRunError(null)
-    try {
-      const result = await runVisaRiskAssessment(selectedId)
-      setAssessment(result)
-    } catch (error: unknown) {
-      setRunError(
-        getApiErrorMessage(
-          error,
-          'Unable to run the visa risk assessment. Please try again.',
-        ),
-      )
-    } finally {
-      setRunning(false)
+    function handleUpdate(event: Event) {
+      const url = (event as CustomEvent<{ url?: string }>).detail?.url ?? ''
+      if (url.includes('/visa-risk')) {
+        return
+      }
+      if (
+        url.includes('/applicants/me') ||
+        url.includes('/documents') ||
+        url.includes('/financial-plan') ||
+        url.includes('/financial-assessment') ||
+        url.includes('/applications')
+      ) {
+        void recalculate(selectedId!, true)
+      }
     }
-  }
+
+    window.addEventListener(DATA_UPDATED_EVENT, handleUpdate)
+    return () => window.removeEventListener(DATA_UPDATED_EVENT, handleUpdate)
+  }, [selectedId, recalculate])
+
+  const selectedApplication =
+    applications.find((application) => application.id === selectedId) ?? null
 
   return (
     <main className="bg-background min-h-svh">
@@ -408,9 +460,8 @@ export function VisaRiskPage() {
             Check the risk factors in each application
           </h1>
           <p className="body-3 text-muted-foreground">
-            Run a rule-based assessment from your profile, documents, language
-            tests and proof of funds. Every run is saved, so you can check your
-            progress after fixing an item.
+            Your rule-based score updates automatically whenever your profile,
+            documents, language or test scores, and proof of funds change.
           </p>
         </header>
 
@@ -527,13 +578,8 @@ export function VisaRiskPage() {
                   ) : null}
                   <EmptyState
                     icon={<CheckCircleIcon />}
-                    title="No assessment yet"
-                    description="Run the assessment to see the risk level and the factors that need attention. It takes the saved profile, documents and financial plan into account."
-                    action={
-                      <Button onClick={handleRun} disabled={running}>
-                        {running ? 'Running…' : 'Run assessment'}
-                      </Button>
-                    }
+                    title="Calculating your visa risk…"
+                    description="Your risk level is calculated automatically from your saved profile, documents, tests, and financial plan."
                   />
                   <Alert>
                     The result is a screening, not a visa decision. Each run is
@@ -546,7 +592,6 @@ export function VisaRiskPage() {
                 <AssessmentView
                   assessment={assessment}
                   running={running}
-                  onRun={handleRun}
                   runError={runError}
                 />
               ) : null}

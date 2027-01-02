@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import { BackendWakeBanner } from '@/components/layout/BackendWakeBanner'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { PageErrorBoundary } from '@/components/layout/PageErrorBoundary'
+import { ToastViewport } from '@/components/ui/toast'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import { LandingPage } from '@/pages/LandingPage'
 import { AdminRoute } from '@/routes/AdminRoute'
@@ -239,6 +240,7 @@ function App() {
         </Routes>
       </Suspense>
       <CommandPalette />
+      <ToastViewport />
       <BackendWakeBanner />
     </PageErrorBoundary>
   )
